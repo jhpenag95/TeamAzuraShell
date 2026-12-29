@@ -173,6 +173,10 @@ public class Settings
     public bool DockShowSystem { get; set; } = true;
     public bool DockHideOnFullscreen { get; set; } = true;
     public bool DockReserveSpace { get; set; } = true;
+    /// <summary>El dock se oculta cuando una ventana ocupa su espacio y aparece al llevar el cursor al borde.</summary>
+    public bool DockAutoHide { get; set; } = true;
+    /// <summary>Espera (ms) antes de ocultarse cuando el cursor sale del dock.</summary>
+    public int DockAutoHideDelay { get; set; } = 500;
     public List<PinnedApp> Pinned { get; set; } = new();
     public bool PinnedImported { get; set; }
     public int SavedTaskbarState { get; set; } = -1;

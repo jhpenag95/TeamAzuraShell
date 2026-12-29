@@ -539,6 +539,20 @@
                         <Border Style="{StaticResource Card}">
                             <StackPanel>
                                 <DockPanel>
+                                    <CheckBox x:Name="DockAuto" Style="{StaticResource Switch}" DockPanel.Dock="Right" Click="DockOpt_Click" />
+                                    <StackPanel>
+                                        <TextBlock Text="Ocultar automáticamente" Style="{StaticResource H2}" />
+                                        <TextBlock Text="Se esconde cuando una ventana ocupa su espacio y aparece al llevar el puntero al borde inferior." Style="{StaticResource Sub}" />
+                                    </StackPanel>
+                                </DockPanel>
+                                <StackPanel x:Name="DockAutoOpts">
+                                    <DockPanel Margin="0,10,0,0">
+                                        <TextBlock x:Name="DockDelayLbl" DockPanel.Dock="Right" Width="54" TextAlignment="Right" />
+                                        <TextBlock Text="Espera antes de ocultarse" Style="{StaticResource Sub}" VerticalAlignment="Center" />
+                                    </DockPanel>
+                                    <Slider x:Name="DockDelay" Minimum="0" Maximum="2000" Margin="0,8,0,0" IsSnapToTickEnabled="True" TickFrequency="100" ValueChanged="DockSlider_Changed" />
+                                </StackPanel>
+                                <DockPanel x:Name="DockReserveRow" Margin="0,14,0,0">
                                     <CheckBox x:Name="DockReserve" Style="{StaticResource Switch}" DockPanel.Dock="Right" Click="DockOpt_Click" />
                                     <StackPanel>
                                         <TextBlock Text="Reservar espacio" Style="{StaticResource H2}" />

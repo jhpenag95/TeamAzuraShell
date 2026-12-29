@@ -358,7 +358,19 @@ espera es un aro con un arco de luz que gira y se alarga y acorta (14 fotogramas
 Los archivos se generan con `Azura\_build\cursors.py` (formas en `cursor_premium.py`). Los anteriores están en
 `Respaldos\cursores_anteriores`.
 
+## Ocultación automática del dock
+
+- **Cuándo se oculta**: cuando una ventana de otra app ocupa o se acerca a la zona del dock (maximizada, arrastrada encima o redimensionada hasta ahí) y cuando la app activa está en pantalla completa (juegos, videos). Se desliza hacia abajo y, al terminar, sus ventanas se ocultan de verdad: no quedan capas invisibles que atrapen clics.
+- **Cuándo aparece**: al llevar el puntero al borde inferior, a la altura del dock, aunque otra app esté al frente. Vuelve a ocultarse cuando el puntero sale del dock y de la zona de la lupa, tras la espera configurada (0 a 2 s; por defecto 0,5 s). No se oculta con un menú del dock abierto. Si ya ninguna ventana lo tapa (minimizas o cierras), reaparece solo tras una pausa corta.
+- **Sin parpadeos**: una ventana tiene que alejarse más para que el dock vuelva que lo que tuvo que acercarse para ocultarlo, y la vuelta espera un cuarto de segundo.
+- **Al minimizar con el dock oculto**: el dock sube un momento para que la ventana vuele a su ícono.
+- **Ajustes → Dock → «Ocultar automáticamente»** (activado por defecto) y «Espera antes de ocultarse». Con la ocultación activa no se reserva espacio: las ventanas maximizadas usan toda la pantalla, como en macOS. Al desactivarla, el dock vuelve a quedar siempre visible y «Reservar espacio» funciona como antes.
+- **Cómo funciona por dentro**: eventos nativos de Windows (cambios de foco, mostrar, ocultar, mover, redimensionar, minimizar y escritorios virtuales), sin temporizadores que revisen las ventanas sin parar; las ventanas solo se revisan una vez después de cada ráfaga de cambios. El puntero se vigila con un gancho de ratón de bajo nivel en un hilo propio, solo mientras el dock está oculto o mostrado por el puntero; devuelve cada evento a Windows al instante y no toca los clics. La animación mueve las dos capas del dock juntas, en píxeles enteros, un paso por fotograma: sin perder nitidez ni desalinearse.
+- **Limitación**: el dock de Azura solo se coloca abajo, en la pantalla principal (no hay opción de ponerlo arriba ni a los lados), así que la ocultación sigue esa posición. En otros monitores no hay dock: allí la detección no aplica. La barra de tareas de Windows sigue oculta por Azura, así que no compite con el dock.
+
 ## Minimizar, restaurar y maximizar
+
+- **Clic en un ícono del dock**: abre la app o la trae al frente; si ya está al frente, la minimiza. Un segundo clic seguido (menos de 1,5 s), o los clics durante los 10 s que tarda en cargar una app recién abierta desde el dock, no la minimizan: así no desaparece al pulsar otra vez mientras carga. Con varias ventanas, cada clic pasa a la siguiente. También: clic derecho en el ícono → «Minimizar».
 
 - **Minimizar**: la ventana real (no una silueta) viaja a su propio ícono del dock. Es una miniatura viva de DWM: el
   compositor de Windows escala en la GPU la superficie original de la ventana (sin capturas ni pérdida de resolución),

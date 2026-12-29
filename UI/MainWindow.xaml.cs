@@ -951,6 +951,8 @@ public partial class MainWindow : Window
         DockSystem.IsChecked = S.DockShowSystem;
         DockReserve.IsChecked = S.DockReserveSpace;
         DockFull.IsChecked = S.DockHideOnFullscreen;
+        DockAuto.IsChecked = S.DockAutoHide;
+        DockDelay.Value = S.DockAutoHideDelay;
         UpdateDockUi();
     }
 
@@ -960,6 +962,11 @@ public partial class MainWindow : Window
         DockSizeLbl.Text = $"{S.DockIconSize} px";
         DockMagLbl.Text = $"{S.DockMagnifyPercent} %";
         DockMagPct.IsEnabled = S.DockMagnify;
+        DockDelayLbl.Text = S.DockAutoHideDelay < 1000 ? $"{S.DockAutoHideDelay} ms" : $"{S.DockAutoHideDelay / 1000.0:0.#} s";
+        DockAutoOpts.Visibility = S.DockAutoHide ? Visibility.Visible : Visibility.Collapsed;
+        // con ocultación automática no se reserva espacio (las ventanas maximizadas usan toda la pantalla)
+        DockReserveRow.IsEnabled = !S.DockAutoHide;
+        DockReserveRow.Opacity = S.DockAutoHide ? 0.45 : 1;
     }
 
     void DockOn_Click(object sender, RoutedEventArgs e)
@@ -979,6 +986,7 @@ public partial class MainWindow : Window
         S.DockShowSystem = DockSystem.IsChecked == true;
         S.DockReserveSpace = DockReserve.IsChecked == true;
         S.DockHideOnFullscreen = DockFull.IsChecked == true;
+        S.DockAutoHide = DockAuto.IsChecked == true;
         Save();
         _app.Dock.Refresh();
         UpdateDockUi();
@@ -989,6 +997,7 @@ public partial class MainWindow : Window
         if (_loading) return;
         S.DockIconSize = (int)DockSize.Value;
         S.DockMagnifyPercent = (int)DockMagPct.Value;
+        S.DockAutoHideDelay = (int)DockDelay.Value;
         UpdateDockUi();
         _dockDebounce?.Stop();
         _dockDebounce = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromMilliseconds(250) };

@@ -32,7 +32,24 @@ internal sealed class DockController : IDisposable
     bool _peeking;
     IntPtr _showHook;
     readonly Native.WinEventProc _showProc;
+    DockAutoHide? _auto;
     public bool Running => _glass != null;
+    /// <summary>Con ocultación automática no se reserva espacio: las ventanas maximizadas usan toda la pantalla.</summary>
+    public bool ReserveSpace => S.DockReserveSpace && !S.DockAutoHide;
+    /// <summary>Desplazamiento hacia abajo del dock mientras se oculta (px físicos).</summary>
+    public int SlidePx => _auto?.SlidePx ?? 0;
+    /// <summary>Un menú del dock está abierto: no se oculta.</summary>
+    public bool MenuOpen => _icons?.MenuOpen == true;
+    public Native.RECT GlassRect() => _glass != null && Native.GetWindowRect(new WindowInteropHelper(_glass).Handle, out var r) ? r : default;
+    public IntPtr[] WindowHandles() => _glass == null || _icons == null ? Array.Empty<IntPtr>()
+        : new[] { new WindowInteropHelper(_glass).Handle, new WindowInteropHelper(_icons).Handle };
+    public void SetDockVisible(bool show)
+    {
+        if (_glass == null || _icons == null) return;
+        var v = show ? Visibility.Visible : Visibility.Hidden;
+        if (_glass.Visibility != v) _glass.Visibility = v;
+        if (_icons.Visibility != v) _icons.Visibility = v;
+    }
 
     /// <summary>Cambió la resolución, la escala o los monitores: el dock se vuelve a colocar abajo y centrado.</summary>
     public void OnDisplayChanged()
@@ -42,10 +59,19 @@ internal sealed class DockController : IDisposable
         _icons.UpdateLayout();
         _icons.Rebuild(); // ajusta el ancho y la posición
         _icons.ReplacePill(); // la píldora de vidrio, con la escala nueva
+        _auto?.Apply();
     }
 
     /// <summary>Centro del ícono del dock que agrupa esa ventana, en píxeles de pantalla (null si no está en el dock).</summary>
-    internal System.Drawing.PointF? IconCenter(IntPtr hwnd) => _icons?.IconCenter(hwnd);
+    internal System.Drawing.PointF? IconCenter(IntPtr hwnd)
+    {
+        if (_icons == null || _auto == null) return _icons?.IconCenter(hwnd);
+        // oculto: se muestra un momento para que la ventana vuele a su ícono; el centro es el de la posición visible
+        int slide = _auto.SlidePx;
+        if (slide != 0) _auto.Hold(TimeSpan.FromMilliseconds(900));
+        if (!_icons.IsVisible) SetDockVisible(true);
+        return _icons.IconCenter(hwnd) is { } p ? new System.Drawing.PointF(p.X, p.Y - slide) : null;
+    }
     /// <summary>Borde superior visible del dock en DIP (null si no hay dock), para que el Inicio no quede debajo.</summary>
     public double? TopDip => _glass is { IsVisible: true } g && !double.IsNaN(g.Top) ? g.Top : null;
 
@@ -56,7 +82,7 @@ internal sealed class DockController : IDisposable
         _app = app;
         _showProc = OnTaskbarShown;
         _burst.Tick += (_, _) => BurstTick();
-        _tracker.Changed += () => { _icons?.Rebuild(); CheckFullscreen(); };
+        _tracker.Changed += () => _icons?.Rebuild();
         _peek.Tick += (_, _) =>
         {
             if (Shell.TaskbarIsForeground()) { _peekMisses = 0; return; }
@@ -96,6 +122,8 @@ internal sealed class DockController : IDisposable
         _tracker.Start();
         _icons.Rebuild();
         WatchTaskbar();
+        _auto = new DockAutoHide(this, _app.Dispatcher);
+        _auto.Start();
     }
 
     // ---------------------------------------------------------------- vigilante de la barra de Windows
@@ -157,6 +185,8 @@ internal sealed class DockController : IDisposable
     {
         if (!Running) return;
         if (_showHook != IntPtr.Zero) { Native.UnhookWinEvent(_showHook); _showHook = IntPtr.Zero; }
+        _auto?.Dispose();
+        _auto = null;
         _tracker.Dispose();
         TrayPanel.CloseIfOpen();
         TrayService.Stop();
@@ -198,6 +228,7 @@ internal sealed class DockController : IDisposable
         if (!Running) return;
         _icons!.ApplySettings();
         _glass!.ApplyGlass();
+        _auto?.Apply();
     }
 
     void ImportPinsOnce()
@@ -250,22 +281,6 @@ internal sealed class DockController : IDisposable
         if (Running) { Shell.HideTaskbar(); WatchTaskbar(); } // el Explorador se reinició: nuevo proceso que vigilar
     });
 
-    void CheckFullscreen()
-    {
-        if (_glass == null || _icons == null || !S.DockHideOnFullscreen) return;
-        var fg = Native.GetForegroundWindow();
-        bool full = false;
-        if (fg != IntPtr.Zero && Native.GetWindowRect(fg, out var r))
-        {
-            var m = Monitor;
-            var cls = Native.ClassName(fg);
-            full = r.Left <= m.Left && r.Top <= m.Top && r.Right >= m.Right && r.Bottom >= m.Bottom &&
-                   cls is not ("Progman" or "WorkerW");
-        }
-        var v = full ? Visibility.Hidden : Visibility.Visible;
-        if (_glass.Visibility != v) { _glass.Visibility = v; _icons.Visibility = v; }
-    }
-
     public void SavePins() => S.Save();
     public Settings Settings => S;
 
@@ -289,7 +304,7 @@ internal sealed class DockGlass : Window
     /// <summary>Si el Explorador olvidó el espacio reservado (p. ej. al reiniciarse), se vuelve a pedir.</summary>
     void CheckReserved()
     {
-        if (_h == IntPtr.Zero || !_appBar || !_c.Settings.DockReserveSpace || Visibility != Visibility.Visible) return;
+        if (_h == IntPtr.Zero || !_appBar || !_c.ReserveSpace || Visibility != Visibility.Visible) return;
         var mi = new MONITORINFO_D { cbSize = Marshal.SizeOf<MONITORINFO_D>() };
         if (!GetMonitorInfoD(MonitorFromWindow(_h, 2), ref mi)) return;
         if (mi.rcWork.Bottom >= mi.rcMonitor.Bottom)
@@ -413,7 +428,7 @@ internal sealed class DockGlass : Window
         Native.ChangeWindowMessageFilterEx(_h, _taskbarCreatedMsg, 1, IntPtr.Zero); // también si Azura corre como administrador
         src.AddHook(WndProc);
         ApplyGlass();
-        if (_c.Settings.DockReserveSpace) RegisterAppBar();
+        if (_c.ReserveSpace) RegisterAppBar();
         _reserveCheck.Tick += (_, _) => CheckReserved();
         _reserveCheck.Start();
         Closed += (_, _) => _reserveCheck.Stop();
@@ -437,8 +452,8 @@ internal sealed class DockGlass : Window
         ApplyLook();
         _rgnW = -1;
         if (Native.GetWindowRect(_h, out var r)) ApplyRegion(r.Right - r.Left, r.Bottom - r.Top);
-        if (_c.Settings.DockReserveSpace && !_appBar) RegisterAppBar();
-        if (!_c.Settings.DockReserveSpace && _appBar) RemoveAppBar();
+        if (_c.ReserveSpace && !_appBar) RegisterAppBar();
+        if (!_c.ReserveSpace && _appBar) RemoveAppBar();
         else if (_appBar) SetAppBarPos();
     }
 
@@ -451,7 +466,7 @@ internal sealed class DockGlass : Window
             Dispatcher.BeginInvoke(async () =>
             {
                 await Task.Delay(1500);
-                if (_h != IntPtr.Zero && _c.Settings.DockReserveSpace) { _appBar = false; RegisterAppBar(); }
+                if (_h != IntPtr.Zero && _c.ReserveSpace) { _appBar = false; RegisterAppBar(); }
             });
         }
         else if (msg == 0x001A /* WM_SETTINGCHANGE */) _c.ReHideSoon();
@@ -467,7 +482,7 @@ internal sealed class DockGlass : Window
         double k = _c.Dpi;
         var mon = _c.Monitor;
         int w = (int)Math.Round(widthDip * k), h = (int)Math.Round(_c.PillHeight * k);
-        int x = mon.Left + (mon.W - w) / 2, y = mon.Bottom - h - (int)(_c.BottomMargin * k);
+        int x = mon.Left + (mon.W - w) / 2, y = mon.Bottom - h - (int)(_c.BottomMargin * k) + _c.SlidePx;
         Native.SetWindowPos(_h, (IntPtr)(-1) /* TOPMOST */, x, y, w, h, 0x0010 /* NOACTIVATE */);
         ApplyRegion(w, h);
     }
@@ -526,6 +541,12 @@ internal sealed class DockIcons : Window
     }
 
     enum Kind { Start, Pinned, Running, Separator, Trash, System, Tray }
+
+    /// <summary>Último clic en cada ícono (y si fue para abrir la app), para no minimizar por un clic de más.</summary>
+    int _menus;
+    public bool MenuOpen => _menus > 0;
+    readonly Dictionary<string, (DateTime At, bool Launch)> _clicked = new(StringComparer.OrdinalIgnoreCase);
+    static string ClickKey(Item it) => it.Pin?.Target ?? it.Group?.LaunchTarget ?? it.Name;
 
     sealed class Item
     {
@@ -645,7 +666,7 @@ internal sealed class DockIcons : Window
         Width = mon.W / k; // se ajusta al ancho real del Dock en cuanto se mide la fila (FitWidth)
         Height = _c.PillHeight + _c.BottomMargin + head;
         Left = mon.Left / k;
-        Top = (mon.Bottom / k) - Height;
+        Top = (mon.Bottom + _c.SlidePx) / k - Height;
         _row.Margin = new Thickness(0);
         _rowHost.Padding = new Thickness(_c.Pad, 0, _c.Pad, _c.Pad);
         _rowHost.Margin = new Thickness(0, 0, 0, _c.BottomMargin);
@@ -1198,6 +1219,7 @@ internal sealed class DockIcons : Window
                 if (onClock) NotifyPanel.Toggle(below: false); else QuickPanel.Toggle(below: false);
                 break;
             case Kind.Pinned when it.Group == null:
+                _clicked[ClickKey(it)] = (DateTime.Now, true);
                 Shell.Launch(it.Pin!.Target);
                 Launching(it);
                 break;
@@ -1206,7 +1228,15 @@ internal sealed class DockIcons : Window
                 var wins = it.Group.Windows;
                 var fg = Native.GetForegroundWindow();
                 int idx = wins.FindIndex(w => w.Handle == fg);
-                if (wins.Count == 1 && idx == 0) Shell.Minimize(fg);
+                // clic en la app que ya está al frente: se minimiza (como la barra de tareas). Pero no si es un
+                // segundo clic seguido (< 1,5 s) ni mientras carga la app recién abierta desde el dock (10 s): así
+                // la ventana no desaparece cuando se vuelve a pulsar porque aún no se ve.
+                var key = ClickKey(it);
+                var now = DateTime.Now;
+                bool guard = _clicked.TryGetValue(key, out var last) &&
+                             (now - last.At < TimeSpan.FromSeconds(1.5) || (last.Launch && now - last.At < TimeSpan.FromSeconds(10)));
+                _clicked[key] = (now, guard && last.Launch);
+                if (wins.Count == 1 && idx == 0) { if (!guard) Shell.Minimize(fg); }
                 else Shell.Activate(idx >= 0 ? wins[(idx + 1) % wins.Count].Handle : wins[0].Handle);
                 break;
         }
@@ -1244,6 +1274,9 @@ internal sealed class DockIcons : Window
                 var title = w.Title.Length > 60 ? w.Title[..57] + "…" : w.Title;
                 m.Items.Add(Mi(title, () => Shell.Activate(w.Handle)));
             }
+            var open = it.Group.Windows.Where(w => !Native.IsIconic(w.Handle)).Select(w => w.Handle).ToList();
+            if (open.Count > 0)
+                m.Items.Add(Mi(open.Count > 1 ? "Minimizar todas" : "Minimizar", () => { foreach (var h in open) Shell.Minimize(h); }, "\uE921"));
             m.Items.Add(new Separator());
         }
 
@@ -1275,6 +1308,8 @@ internal sealed class DockIcons : Window
             m.Items.Add(Mi("Ajustes de Azura Shell", () => ((App)Application.Current).OpenSettings("Dock"), "\uE713"));
         if (m.Items.Count == 0) return;
         if (m.Items[^1] is Separator) m.Items.RemoveAt(m.Items.Count - 1);
+        _menus++;
+        m.Closed += (_, _) => _menus--;
         m.IsOpen = true;
     }
 }
