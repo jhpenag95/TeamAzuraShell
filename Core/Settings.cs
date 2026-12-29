@@ -11,10 +11,10 @@ public enum WindowLook { Personalizado, Glass, Mac }
 public enum CaptionStyle { Nativos, Azura, Cristal, Semaforo, Hud }
 
 /// <summary>Diseño general de Azura (dock, barra superior, Inicio, panel y botones).</summary>
-public enum UiDesign { Azura, Hud, Isla, Cumbre }
+public enum UiDesign { Azura, Hud, Isla, Cumbre, Nexus }
 
 public enum Backdrop { Ninguno = 1, Mica = 2, Acrylic = 3, MicaAlt = 4 }
-public enum CursorScheme { Windows, AzuraOscuro, AzuraClaro, SegunModo, Neon, Aurora, Cristal, Grafito, Coral, Cumbre }
+public enum CursorScheme { Windows, AzuraOscuro, AzuraClaro, SegunModo, Neon, Aurora, Cristal, Grafito, Coral, Cumbre, Nexus }
 public enum WallpaperKind { Imagen, Presentacion, Video }
 public enum SlideSource { MisImagenes, Azura, Todas }
 
@@ -65,6 +65,7 @@ public class Settings
     public string? AccentHud { get; set; }         // color de énfasis elegido para el tema HUD
     public string? AccentIsla { get; set; }        // color de énfasis elegido para el tema Isla
     public string? AccentCumbre { get; set; }      // color de énfasis elegido para el tema Cumbre
+    public string? AccentNexus { get; set; }       // color de énfasis elegido para el tema Cyan Nexus
     public bool IslandEnabled { get; set; } = true; // isla superior del tema Isla
     // funciones de la isla (cada una se puede apagar por separado; apagada, su fuente ni siquiera se crea)
     public bool IslandMedia { get; set; } = true;          // centro multimedia: progreso, saltar, aviso de canción nueva
@@ -244,6 +245,7 @@ public class Settings
     public bool IsDarkNow()
     {
         if (!ThemeActive) return ThemeService.SystemIsDark(); // Windows restaurado: Azura sigue el modo de Windows
+        if (Design == UiDesign.Nexus) return true; // Cyan Nexus es solo oscuro (el modo elegido se conserva para los demás temas)
         if (Mode != ThemeMode.Automatico) return Mode == ThemeMode.Oscuro;
         int h = DateTime.Now.Hour;
         bool scheduled = LightFromHour < DarkFromHour ? !(h >= LightFromHour && h < DarkFromHour) : (h >= DarkFromHour && h < LightFromHour);

@@ -155,10 +155,16 @@ internal sealed class DesktopWidgets
         byte a = (byte)Math.Round(255 * Math.Clamp(S.WidgetOpacity, 0.15, 1.0));
         var top = Color.FromArgb(a, menu.R, menu.G, menu.B);
         var bottom = Color.FromArgb(a, (byte)(menu.R * 0.9), (byte)(menu.G * 0.9), (byte)(menu.B * 0.9));
+        if (Design.IsNexus(S))
+        {
+            // Cyan Nexus: cristal ahumado de pizarra que baja a obsidiana
+            top = Color.FromArgb(a, Design.NexusSlate.R, Design.NexusSlate.G, Design.NexusSlate.B);
+            bottom = Color.FromArgb(a, Design.NexusAbyss.R, Design.NexusAbyss.G, Design.NexusAbyss.B);
+        }
         var bg = new LinearGradientBrush(top, bottom, 90);
         bg.Freeze();
         var edge = app["GlassEdge"] as Brush ?? Brushes.Transparent;
-        double radius = Design.IsHud(S) ? 12 : Design.IsIsla(S) ? 26 : Design.IsCumbre(S) ? 22 : 18;
+        double radius = Design.IsNexus(S) ? 6 : Design.IsHud(S) ? 12 : Design.IsIsla(S) ? 26 : Design.IsCumbre(S) ? 22 : 18;
         Look = (bg, edge, radius, dark);
         foreach (var w in _windows) w.Restyle();
     }

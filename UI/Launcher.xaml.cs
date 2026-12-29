@@ -396,6 +396,10 @@ public partial class Launcher : Window
     static Color K(double a) => Design.WithA(Color.FromRgb(0x0A, 0x10, 0x24), a);
     Brush Res(string k) => (Brush)FindResource(k);
 
+    /// <summary>Temas de geometría precisa (Neo Fluent, Cyan Nexus): medidas compactas, líneas en vez de pastillas.</summary>
+    bool Angular => _style is "hud" or "nexus";
+    double RA => _style == "nexus" ? 3 : 5;
+
     void ComputeLook()
     {
         _style = Design.Style(S);
@@ -410,6 +414,13 @@ public partial class Launcher : Window
                 _selBg = B(Design.WithA(_ac, _dark ? .16 : .12));
                 _selBd = Frozen(new LinearGradientBrush(Design.WithA(_ac, .55), Design.WithA(Design.NeoViolet, .35), 0));
                 _mark = Frozen(new LinearGradientBrush(_ac, Design.NeoViolet, 0));
+                break;
+            case "nexus": // Cyan Nexus: geometría angular, selección con velo cian y línea cian; sin brillos
+                _rTile = 4; _rSearch = 4; _hoverZoom = 1;
+                _hoverBg = B(Design.WithA(Design.NexusIce, .07)); _hoverBd = B(Design.WithA(Design.NexusIce, .22));
+                _selBg = B(Design.WithA(_ac, .16));
+                _selBd = B(Design.WithA(_ac, .6));
+                _mark = B(_ac);
                 break;
             case "isla": // Isla: formas blandas y amplias, resaltado suave sin bordes
                 _rTile = 18; _rSearch = 24; _hoverZoom = 1.06;
@@ -431,8 +442,8 @@ public partial class Launcher : Window
         Resources["LSel"] = _selBg;
         Resources["LSelBd"] = _selBd;
         Resources["LMark"] = _mark ?? Brushes.Transparent;
-        Resources["LRowRadius"] = new CornerRadius(_style == "hud" ? 5 : _style == "isla" ? 14 : 9);
-        Resources["LHead"] = _style == "hud" ? B(Design.WithA(_ac, .95)) : Res("SubText");
+        Resources["LRowRadius"] = new CornerRadius(Angular ? RA : _style == "isla" ? 14 : 9);
+        Resources["LHead"] = Angular ? B(Design.WithA(_ac, .95)) : Res("SubText");
     }
 
     /// <summary>Luz ambiental de fondo de cada tema (detrás de todo, sin captar el ratón).</summary>
@@ -447,6 +458,14 @@ public partial class Launcher : Window
                 var v = new RadialGradientBrush(Design.WithA(Design.NeoViolet, _dark ? .10 : .06), Design.WithA(Design.NeoViolet, 0)) { Center = new Point(1, 1), GradientOrigin = new Point(1, 1), RadiusX = .55, RadiusY = .5 };
                 g.Children.Add(new GeometryDrawing(a, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
                 g.Children.Add(new GeometryDrawing(v, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
+                return Frozen(new DrawingBrush(g) { Stretch = Stretch.Fill });
+            }
+            case "nexus":
+            {
+                // luz cian contenida arriba al centro y la malla digital como fondo ambiental
+                var g = new DrawingGroup();
+                var a = new RadialGradientBrush(Design.WithA(_ac, .10), Design.WithA(_ac, 0)) { Center = new Point(.5, 0), GradientOrigin = new Point(.5, 0), RadiusX = .55, RadiusY = .4 };
+                g.Children.Add(new GeometryDrawing(a, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
                 return Frozen(new DrawingBrush(g) { Stretch = Stretch.Fill });
             }
             case "isla":
@@ -505,7 +524,7 @@ public partial class Launcher : Window
         var b = new Border
         {
             Width = size, Height = size, Cursor = Cursors.Hand, ToolTip = tip, Background = rest,
-            CornerRadius = new CornerRadius(_pad || _style == "isla" ? size / 2 : _style == "hud" ? 5 : 10),
+            CornerRadius = new CornerRadius(_pad || _style == "isla" ? size / 2 : Angular ? RA : 10),
             BorderThickness = new Thickness(1), BorderBrush = _pad ? B(W(.22)) : Brushes.Transparent,
             Child = new ThemeIcon(glyph, icon) { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center },
         };
@@ -520,7 +539,7 @@ public partial class Launcher : Window
     Grid Avatar(double size)
     {
         var g = new Grid { Width = size, Height = size };
-        g.Children.Add(new Ellipse { Fill = Frozen(new LinearGradientBrush(Design.WithA(_ac, 1), _style == "hud" ? Design.NeoViolet : Design.WithA(_ac, .7), 45)) });
+        g.Children.Add(new Ellipse { Fill = Frozen(new LinearGradientBrush(Design.WithA(_ac, 1), Angular ? Design.NeoViolet : _style == "nexus" ? Design.NexusIce : Design.WithA(_ac, .7), 45)) });
         var ini = new TextBlock { Foreground = Brushes.White, FontWeight = FontWeights.SemiBold, FontSize = size * .42, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var pic = new Ellipse { Visibility = Visibility.Collapsed };
         g.Children.Add(ini);
@@ -556,7 +575,7 @@ public partial class Launcher : Window
 
         var glyph = new TextBlock { Text = "\uE721", FontSize = fontSize + 1, VerticalAlignment = VerticalAlignment.Center };
         glyph.FontFamily = (FontFamily)FindResource("Icons");
-        if (_pad) glyph.Foreground = B(W(.75)); else glyph.Foreground = _style == "hud" ? B(_ac) : Res("SubText");
+        if (_pad) glyph.Foreground = B(W(.75)); else glyph.Foreground = Angular ? B(_ac) : Res("SubText");
 
         var clearBtn = new Border
         {
@@ -590,7 +609,7 @@ public partial class Launcher : Window
         box.SetResourceReference(Border.BorderBrushProperty, "ControlBorder");
         var grid = new Grid();
         grid.Children.Add(box);
-        if (_style == "hud")
+        if (Angular)
         {
             // Windows 11: línea de énfasis en el borde inferior del campo activo
             var line = new Border { Height = 2, VerticalAlignment = VerticalAlignment.Bottom, Margin = new Thickness(_rSearch, 0, _rSearch, 0), CornerRadius = new CornerRadius(1), Background = _mark, Opacity = 0 };
@@ -621,7 +640,7 @@ public partial class Launcher : Window
         surface.SetResourceReference(Border.BorderBrushProperty, "GlassEdge");
         Host.Children.Add(surface);
         if (Ambient() is { } amb) Host.Children.Add(new Border { Background = amb, CornerRadius = new CornerRadius(8), IsHitTestVisible = false });
-        if (_style == "hud")
+        if (Angular)
         {
             var line = new Border { Height = 1, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(40, 1, 40, 0), IsHitTestVisible = false };
             line.SetResourceReference(Border.BackgroundProperty, "GlassLine");
@@ -693,7 +712,7 @@ public partial class Launcher : Window
                 var (b, t, line) = items[i];
                 bool on = i == sel;
                 t.FontWeight = on ? FontWeights.SemiBold : FontWeights.Normal;
-                if (_style == "hud")
+                if (Angular)
                 {
                     if (on) t.SetResourceReference(ForegroundProperty, "Text"); else t.SetResourceReference(ForegroundProperty, "SubText");
                     line!.Visibility = on ? Visibility.Visible : Visibility.Hidden;
@@ -718,27 +737,27 @@ public partial class Launcher : Window
             var g = new Grid();
             g.Children.Add(t);
             Border? line = null;
-            if (_style == "hud")
+            if (Angular)
             {
                 line = new Border { Width = 18, Height = 3, CornerRadius = new CornerRadius(1.5), Background = _mark, VerticalAlignment = VerticalAlignment.Bottom, HorizontalAlignment = HorizontalAlignment.Center };
                 g.Children.Add(line);
             }
             var b = new Border
             {
-                Child = g, Cursor = Cursors.Hand, Padding = _style == "hud" ? new Thickness(12, 6, 12, 6) : new Thickness(16, 6, 16, 6),
-                CornerRadius = new CornerRadius(_style == "hud" ? 5 : 16), Margin = new Thickness(0, 0, _style == "hud" ? 2 : 0, 0),
+                Child = g, Cursor = Cursors.Hand, Padding = Angular ? new Thickness(12, 6, 12, 6) : new Thickness(16, 6, 16, 6),
+                CornerRadius = new CornerRadius(Angular ? RA : 16), Margin = new Thickness(0, 0, Angular ? 2 : 0, 0),
                 Background = Brushes.Transparent,
             };
-            if (_style == "hud") { b.Height = 36; t.Margin = new Thickness(0, 0, 0, 4); }
+            if (Angular) { b.Height = 36; t.Margin = new Thickness(0, 0, 0, 4); }
             b.MouseLeftButtonUp += (_, e) => { e.Handled = true; pick(idx); };
-            b.MouseEnter += (_, _) => { if (_style == "hud") b.Background = _hoverBg; };
-            b.MouseLeave += (_, _) => { if (_style == "hud") b.Background = Brushes.Transparent; };
+            b.MouseEnter += (_, _) => { if (Angular) b.Background = _hoverBg; };
+            b.MouseLeave += (_, _) => { if (Angular) b.Background = Brushes.Transparent; };
             items.Add((b, t, line));
             row.Children.Add(b);
         }
         set = Set;
         Set(0);
-        if (_style == "hud") return row;
+        if (Angular) return row;
         var pill = new Border { CornerRadius = new CornerRadius(19), Padding = new Thickness(3), Child = row, BorderThickness = new Thickness(1) };
         pill.SetResourceReference(Border.BackgroundProperty, "ControlBg");
         pill.SetResourceReference(Border.BorderBrushProperty, "CardBorder");
@@ -758,7 +777,7 @@ public partial class Launcher : Window
     {
         var t = Txt(s, 12, sub: true, weight: FontWeights.SemiBold);
         t.Margin = new Thickness(10, 2, 0, 6);
-        if (_style == "hud") t.Foreground = B(Design.WithA(_ac, .9));
+        if (Angular) t.Foreground = B(Design.WithA(_ac, .9));
         return t;
     }
 
@@ -854,7 +873,7 @@ public partial class Launcher : Window
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(32) });
         g.ColumnDefinitions.Add(new ColumnDefinition());
         g.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-        g.Children.Add(new ThemeIcon(glyph, 20) { State = on && _style != "hud" ? IconState.Active : IconState.Normal, HorizontalAlignment = HorizontalAlignment.Left });
+        g.Children.Add(new ThemeIcon(glyph, 20) { State = on && !Angular ? IconState.Active : IconState.Normal, HorizontalAlignment = HorizontalAlignment.Left });
         var t = Txt(name, 13, weight: on ? FontWeights.SemiBold : FontWeights.Normal);
         Grid.SetColumn(t, 1);
         g.Children.Add(t);
@@ -865,7 +884,7 @@ public partial class Launcher : Window
         var b = new Border
         {
             Child = g, Height = 38, Padding = new Thickness(10, 0, 10, 0), Margin = new Thickness(0, 1, 0, 1), Cursor = Cursors.Hand,
-            CornerRadius = new CornerRadius(_style == "hud" ? 5 : _style == "isla" ? 14 : 9), BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(Angular ? RA : _style == "isla" ? 14 : 9), BorderThickness = new Thickness(1),
             Background = on ? _selBg : Brushes.Transparent, BorderBrush = on && _style == "azura" ? _selBd : Brushes.Transparent,
         };
         if (!on)
@@ -900,7 +919,7 @@ public partial class Launcher : Window
         var chev = new TextBlock { Text = "\uE70E", FontSize = 9, FontFamily = (FontFamily)FindResource("Icons"), VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(6, 2, 0, 0) };
         chev.SetResourceReference(ForegroundProperty, "SubText");
         prof.Children.Add(chev);
-        var profBtn = new Border { Child = prof, Padding = new Thickness(8, 6, 12, 6), CornerRadius = new CornerRadius(_style == "isla" ? 22 : _style == "hud" ? 5 : 10), Cursor = Cursors.Hand, Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center, ToolTip = "Perfil y opciones de sesión", BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent };
+        var profBtn = new Border { Child = prof, Padding = new Thickness(8, 6, 12, 6), CornerRadius = new CornerRadius(_style == "isla" ? 22 : Angular ? RA : 10), Cursor = Cursors.Hand, Background = Brushes.Transparent, VerticalAlignment = VerticalAlignment.Center, ToolTip = "Perfil y opciones de sesión", BorderThickness = new Thickness(1), BorderBrush = Brushes.Transparent };
         profBtn.MouseEnter += (_, _) => { profBtn.Background = _hoverBg; profBtn.BorderBrush = _hoverBd; };
         profBtn.MouseLeave += (_, _) => { profBtn.Background = Brushes.Transparent; profBtn.BorderBrush = Brushes.Transparent; };
         profBtn.MouseLeftButtonUp += (_, e) => { e.Handled = true; SessionMenu(profBtn, PlacementMode.Top); };
@@ -939,7 +958,7 @@ public partial class Launcher : Window
         b = new Border
         {
             Child = sp, MinWidth = 40, Height = 40, Margin = new Thickness(3, 0, 0, 0), Cursor = Cursors.Hand, ToolTip = tip,
-            CornerRadius = new CornerRadius(_style == "isla" ? 20 : _style == "hud" ? 5 : 10), Background = Brushes.Transparent,
+            CornerRadius = new CornerRadius(_style == "isla" ? 20 : Angular ? RA : 10), Background = Brushes.Transparent,
         };
         b.MouseEnter += (_, _) => { if (!armed) b.Background = _hoverBg; };
         b.MouseLeave += (_, _) => { if (!armed) b.Background = Brushes.Transparent; };
@@ -1311,7 +1330,7 @@ public partial class Launcher : Window
             Item = it, Height = 36, Padding = new Thickness(10, 0, 14, 0), Margin = new Thickness(4), Child = sp, Icon = img, ToolTip = $"{it.Name} · {tip}",
         };
         Decorate(t, null);
-        t.CornerRadius = new CornerRadius(_style == "hud" ? 5 : 18);
+        t.CornerRadius = new CornerRadius(Angular ? RA : 18);
         t.Rest = Res("CardBg");
         t.RestBd = Res("CardBorder");
         Paint(t);
@@ -1352,7 +1371,7 @@ public partial class Launcher : Window
     void Decorate(Tile t, Grid? markHost, bool row = false)
     {
         t.Cursor = Cursors.Hand;
-        t.CornerRadius = new CornerRadius(row ? (_style == "hud" ? 5 : _style == "isla" ? 14 : 9) : _rTile);
+        t.CornerRadius = new CornerRadius(row ? (Angular ? RA : _style == "isla" ? 14 : 9) : _rTile);
         t.Background = Brushes.Transparent;
         t.BorderBrush = Brushes.Transparent;
         t.BorderThickness = new Thickness(1);
@@ -1815,7 +1834,7 @@ public partial class Launcher : Window
             // solo en memoria: el diseño de los recursos, sin aplicar el tema completo
             HideNow();
             S.Design = Enum.Parse<UiDesign>(cmd["inicio-diseno:".Length..]);
-            S.Accent = S.Design switch { UiDesign.Hud => Design.HudAccent, UiDesign.Isla => Design.IslaAccent, UiDesign.Cumbre => Design.CumbreAccent, _ => Design.AzuraAccent };
+            S.Accent = ThemeProfiles.Get(S.Design).Accent;
             _app.ApplyDesign(false);
             Open();
             return;

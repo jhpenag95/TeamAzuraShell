@@ -18,6 +18,12 @@ public static class Design
     public const string AzuraAccent = "#2F7BFF";
     public const string IslaAccent = "#A78BFA";
     public const string CumbreAccent = "#0A84FF";
+    // Cyan Nexus: obsidiana abisal, pizarra translúcida, cian eléctrico, azul hielo neón y blanco telemetría
+    public const string NexusAccent = "#38BDF8";
+    public static readonly Color NexusAbyss = Color.FromRgb(0x0A, 0x10, 0x17);
+    public static readonly Color NexusSlate = Color.FromRgb(0x12, 0x22, 0x2F);
+    public static readonly Color NexusIce = Color.FromRgb(0x7D, 0xD3, 0xFC);
+    public static readonly Color NexusText = Color.FromRgb(0xE2, 0xE8, 0xF0);
     const string InterUri = "pack://application:,,,/Assets/Fonts/";
 
     static readonly string[] PaletteKeys =
@@ -26,12 +32,13 @@ public static class Design
     public static bool IsHud(Settings s) => s.Design == UiDesign.Hud;
     public static bool IsIsla(Settings s) => s.Design == UiDesign.Isla;
     public static bool IsCumbre(Settings s) => s.Design == UiDesign.Cumbre;
+    public static bool IsNexus(Settings s) => s.Design == UiDesign.Nexus;
 
     /// <summary>Nombre corto del estilo (íconos, carpetas de íconos del Explorador).</summary>
-    public static string Style(Settings s) => s.Design switch { UiDesign.Hud => "hud", UiDesign.Isla => "isla", UiDesign.Cumbre => "cumbre", _ => "azura" };
+    public static string Style(Settings s) => s.Design switch { UiDesign.Hud => "hud", UiDesign.Isla => "isla", UiDesign.Cumbre => "cumbre", UiDesign.Nexus => "nexus", _ => "azura" };
 
     /// <summary>Esquina de DWM para las superficies de Azura (2 redondeada, 3 redondeada pequeña, 1 recta).</summary>
-    public static int Corner(Settings s, int normal) => normal;
+    public static int Corner(Settings s, int normal) => IsNexus(s) && normal == 2 ? 3 : normal; // Nexus: esquinas mínimas
 
     public static Color AccentColor(Settings s) => ThemeService.ParseColor(s.Accent);
 
@@ -68,11 +75,11 @@ public static class Design
 
     /// <summary>Base del tinte de ventanas y barra de cada tema (la misma que usa Glass.UpdateTints).</summary>
     public static Color WinBase(Settings s, bool dark) =>
-        IsHud(s) ? HudBases(dark).win : IsIsla(s) ? IslaBases(dark).win : IsCumbre(s) ? CumbreBases(dark).win
+        IsHud(s) ? HudBases(dark).win : IsIsla(s) ? IslaBases(dark).win : IsCumbre(s) ? CumbreBases(dark).win : IsNexus(s) ? NexusBases().win
         : dark ? Color.FromRgb(0x0A, 0x15, 0x30) : Color.FromRgb(0xF2, 0xF6, 0xFD);
 
     /// <summary>Opacidad del tinte de la barra según el nivel de vidrio (1 sin transparencias).</summary>
-    public static double BarTintAlpha(Settings s) => !s.SystemTransparency ? 1 : s.GlassLevel switch
+    public static double BarTintAlpha(Settings s) => !s.SystemTransparency ? 1 : IsNexus(s) ? (s.GlassLevel == GlassLevel.Sutil ? 0.86 : 0.74) : s.GlassLevel switch
     {
         GlassLevel.Sutil => 0.62,
         GlassLevel.Alta => 0.18,
@@ -101,6 +108,16 @@ public static class Design
             g.Freeze();
             return new ChromeLook(tint, ta, dark ? C(0xA6, 0x12, 0x16, 0x24) : C(0xB8, 0xF8, 0xF9, 0xFD), dark ? C(0xC0, 0x0C, 0x10, 0x1C) : C(0xC8, 0xEE, 0xF1, 0xF8),
                 g, Lerp(ac, vi, 0.5), false, 32);
+        }
+        if (IsNexus(s))
+        {
+            // cristal ahumado de obsidiana; una luz cian muy contenida en el centro (donde se une la isla) y un
+            // canto de azul hielo como línea de luz
+            var g = new RadialGradientBrush { Center = new Point(0.5, 1.2), GradientOrigin = new Point(0.5, 1.2), RadiusX = 0.30, RadiusY = 1.6 };
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(0x1C, ac.R, ac.G, ac.B), 0));
+            g.GradientStops.Add(new GradientStop(Color.FromArgb(0, ac.R, ac.G, ac.B), 1));
+            g.Freeze();
+            return new ChromeLook(tint, ta, C(0xB8, 0x0A, 0x10, 0x17), C(0xCC, 0x0C, 0x15, 0x1E), g, NexusIce, false, 32);
         }
         if (IsIsla(s))
             return new ChromeLook(tint, ta, dark ? C(0x99, 0x0E, 0x0E, 0x10) : C(0x8C, 0xFA, 0xFA, 0xFC), dark ? C(0x66, 0x0E, 0x0E, 0x10) : C(0x66, 0xF2, 0xF2, 0xF5),
@@ -144,6 +161,7 @@ public static class Design
         return s.Design switch
         {
             UiDesign.Hud => look with { Spring = 0.12, Meter = Soft(ac, 0.28) },
+            UiDesign.Nexus => look with { Spring = 0.05, Meter = ac }, // movimiento preciso, barras cian
             UiDesign.Azura => look with { Spring = 0.24, Meter = Soft(ac, 0.10) },
             _ => look with { Spring = 0.32, Meter = null },
         };
@@ -172,30 +190,38 @@ public static class Design
         var solid = Color.FromRgb(hue.R, hue.G, hue.B);
         // canto: la línea de luz de la barra, algo más presente (la isla es un objeto que cuelga de ella)
         var ln = c.Line;
-        var edge = new LinearGradientBrush(Color.FromArgb(0, ln.R, ln.G, ln.B), Color.FromArgb(IsHud(s) ? (byte)(dark ? 0x70 : 0x5C) : dark ? (byte)0x34 : (byte)0x22, ln.R, ln.G, ln.B), 90);
+        var edge = new LinearGradientBrush(Color.FromArgb(0, ln.R, ln.G, ln.B), Color.FromArgb(IsNexus(s) ? (byte)0x8C : IsHud(s) ? (byte)(dark ? 0x70 : 0x5C) : dark ? (byte)0x34 : (byte)0x22, ln.R, ln.G, ln.B), 90);
         edge.Freeze();
         // reflejo: el velo esmerilado de la barra (blanco arriba que se desvanece); en Neo Fluent, su misma luz
         Brush sheen = c.Glow ?? new LinearGradientBrush(new GradientStopCollection
         {
             new GradientStop(Color.FromArgb(dark ? (byte)0x14 : (byte)0x70, 255, 255, 255), 0), new GradientStop(Color.FromArgb(0, 255, 255, 255), 0.55),
         }, 90).AsFrozen();
-        double radius = IsHud(s) ? 12 : IsCumbre(s) || IsIsla(s) ? 20 : 16;
+        double radius = IsNexus(s) ? 8 : IsHud(s) ? 12 : IsCumbre(s) || IsIsla(s) ? 20 : 16;
         return new IslandStyle(surface, solid, edge, radius, !dark) { Sheen = sheen };
     }
 
     /// <summary>Recursos de forma y decoración. Se llama al final de Glass.UpdateTints.</summary>
     public static void Apply(ResourceDictionary app, Settings s, bool dark)
     {
-        bool hud = IsHud(s), isla = IsIsla(s), cumbre = IsCumbre(s);
-        // ajustes: botones semáforo, o los de Windows 11 a la derecha en Neo Fluent
-        app["MacCaptionVis"] = hud ? Visibility.Collapsed : Visibility.Visible;
-        app["FluentCaptionVis"] = hud ? Visibility.Visible : Visibility.Collapsed;
-        // Neo Fluent: las medidas de Windows 11 (8 px superficies, 4–6 px controles), algo más generosas
-        app["RadiusL"] = new CornerRadius(hud ? 10 : isla ? 18 : cumbre ? 14 : 12);
-        app["RadiusM"] = new CornerRadius(hud ? 7 : isla ? 12 : cumbre ? 9 : 8);
-        app["RadiusS"] = new CornerRadius(hud ? 5 : isla ? 9 : cumbre ? 7 : 6);
-        app["RadiusRound"] = new CornerRadius(21);
-        if (cumbre && s.ThemeFonts)
+        bool hud = IsHud(s), isla = IsIsla(s), cumbre = IsCumbre(s), nexus = IsNexus(s);
+        // ajustes: botones semáforo, o los de Windows 11 a la derecha en Neo Fluent y Cyan Nexus
+        app["MacCaptionVis"] = hud || nexus ? Visibility.Collapsed : Visibility.Visible;
+        app["FluentCaptionVis"] = hud || nexus ? Visibility.Visible : Visibility.Collapsed;
+        // Neo Fluent: las medidas de Windows 11 (8 px superficies, 4–6 px controles), algo más generosas;
+        // Cyan Nexus: geometría angular (esquinas casi rectas)
+        app["RadiusL"] = new CornerRadius(nexus ? 6 : hud ? 10 : isla ? 18 : cumbre ? 14 : 12);
+        app["RadiusM"] = new CornerRadius(nexus ? 4 : hud ? 7 : isla ? 12 : cumbre ? 9 : 8);
+        app["RadiusS"] = new CornerRadius(nexus ? 3 : hud ? 5 : isla ? 9 : cumbre ? 7 : 6);
+        app["RadiusRound"] = new CornerRadius(nexus ? 6 : 21);
+        if (nexus && s.ThemeFonts)
+        {
+            // Space Grotesk (encabezados) y JetBrains Mono (texto y datos), libres (SIL OFL), incluidas en Azura
+            app["Ui"] = new FontFamily(new Uri(InterUri), "./#JetBrains Mono, Segoe UI Variable Text, Segoe UI");
+            app["UiDisplay"] = new FontFamily(new Uri(InterUri), "./#Space Grotesk, Segoe UI Variable Display, Segoe UI");
+            app["UiNum"] = new FontFamily(new Uri(InterUri), "./#JetBrains Mono, Segoe UI Variable Text, Segoe UI");
+        }
+        else if (cumbre && s.ThemeFonts)
         {
             // Inter (libre, SIL OFL), incluida en Azura: la más cercana a la tipografía de sistema de Mac
             app["Ui"] = new FontFamily(new Uri(InterUri), "./#Inter, Segoe UI Variable Text, Segoe UI");
@@ -210,6 +236,7 @@ public static class Design
         }
         if (isla) { IslaPalette(app, s, dark); return; }
         if (cumbre) { CumbrePalette(app, s, dark); return; }
+        if (nexus) { NexusPalette(app, s); return; }
         if (!hud)
         {
             app["HudGrid"] = Brushes.Transparent;
@@ -255,6 +282,43 @@ public static class Design
         app["HudGrid"] = Brushes.Transparent;
     }
 
+    /// <summary>
+    /// Cyan Nexus: obsidiana abisal y pizarra translúcida (cristal ahumado), texto blanco telemetría, bordes de 1 px
+    /// en azul hielo (más luz arriba), el cian eléctrico reservado a lo activo y una malla digital casi invisible
+    /// como detalle ambiental. Siempre oscuro.
+    /// </summary>
+    static void NexusPalette(ResourceDictionary app, Settings s)
+    {
+        var ac = AccentColor(s);
+        var ice = NexusIce;
+        Color I(byte a) => Color.FromArgb(a, ice.R, ice.G, ice.B);
+        Color Sl(byte a) => Color.FromArgb(a, 0x16, 0x2A, 0x3A);
+        app["Text"] = Solid(NexusText);
+        app["SubText"] = Solid(Color.FromRgb(0x8D, 0xA2, 0xB5));
+        app["CardBg"] = Solid(Sl(0x73));
+        app["CardHover"] = Solid(Color.FromArgb(0xA6, 0x1A, 0x33, 0x47));
+        app["NavSelected"] = Solid(Color.FromArgb(0x2E, ac.R, ac.G, ac.B));
+        app["ControlBg"] = Solid(Sl(0x99));
+        app["ControlBorder"] = Stroke(I(0x3D), I(0x14));
+        app["TrackOff"] = Solid(I(0x24));
+        app["MenuBg"] = Solid(Color.FromArgb(0xF4, 0x0C, 0x16, 0x1F));
+        app["CardBorder"] = Stroke(I(0x30), I(0x0E));
+        app["GlassEdge"] = Stroke(I(0x4A), I(0x0C));
+        // separador: hilo hielo que se enciende de cian en el centro
+        var gl = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0) };
+        gl.GradientStops.Add(new GradientStop(I(0x0C), 0));
+        gl.GradientStops.Add(new GradientStop(WithA(ac, 0.5), 0.5));
+        gl.GradientStops.Add(new GradientStop(I(0x0C), 1));
+        gl.Freeze();
+        app["GlassLine"] = gl;
+        app["GlassFrost"] = new LinearGradientBrush(I(0x0E), I(0x00), 90).AsFrozen();
+        app["HudGrid"] = Grid(ice, 0.028);
+    }
+
+    /// <summary>Bases de los tintes de Cyan Nexus: obsidiana (ventanas), abismo (barra lateral) y pizarra (dock).</summary>
+    public static (Color win, Color side, Color dock) NexusBases() =>
+        (Color.FromRgb(0x0C, 0x15, 0x1E), Color.FromRgb(0x0A, 0x10, 0x17), Color.FromRgb(0x10, 0x1E, 0x2A));
+
     /// <summary>Borde de 1 px de Fluent: más claro arriba que abajo.</summary>
     static Brush Stroke(Color top, Color bottom) => new LinearGradientBrush(top, bottom, 90).AsFrozen();
 
@@ -268,6 +332,21 @@ public static class Design
     {
         bool cumbre = IsCumbre(s);
         var l = (CornerRadius)app["RadiusL"];
+        if (IsNexus(s))
+        {
+            // Nexus: filas con resalte cian tenue y una línea fina a la izquierda del elemento activo
+            app["MenuRadius"] = l;
+            app["MenuItemRadius"] = new CornerRadius(2);
+            app["MenuItemPadding"] = new Thickness(8, 6, 14, 6);
+            app["MenuIconWidth"] = new GridLength(28);
+            app["MenuIconVisibility"] = Visibility.Visible;
+            app["MenuMinWidth"] = 210.0;
+            app["MenuSeparatorMargin"] = new Thickness(8, 4, 8, 4);
+            app["MenuHighlight"] = Solid(WithA(AccentColor(s), 0.18));
+            app["MenuHighlightText"] = app["Text"];
+            app["MenuBorder"] = app["CardBorder"];
+            return;
+        }
         var sm = (CornerRadius)app["RadiusS"];
         app["MenuRadius"] = cumbre ? new CornerRadius(10) : l;
         app["MenuItemRadius"] = cumbre ? new CornerRadius(5) : sm;

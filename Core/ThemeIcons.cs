@@ -84,6 +84,7 @@ internal static class ThemeIcons
         [UiDesign.Azura] = new AzuraIcons(),
         [UiDesign.Hud] = new HudIcons(),
         [UiDesign.Isla] = new IslaIcons(),
+        [UiDesign.Nexus] = new NexusIcons(),
     };
     static readonly IconPainter Fallback = new AzuraIcons();
     static readonly Dictionary<string, ImageSource> Cache = new();
@@ -185,6 +186,8 @@ internal static class ThemeIcons
     {
         var s = S;
         bool dark = s.IsDarkNow();
+        // Cyan Nexus: sin colores cálidos ni multicolor; solo se respeta un color forzado de alerta (rojo)
+        if (hue is { } h && s.Design == UiDesign.Nexus && !(h.R > 0xC0 && h.G < 0x70 && h.B < 0x90)) hue = null;
         var color = hue ?? HueFor(s, glyph);
         string key = $"{s.Design}|{glyph}|{st}|{color}|{dark}";
         if (Cache.TryGetValue(key, out var img)) return img;
@@ -659,5 +662,100 @@ internal sealed class IslaIcons : IconPainter
         double w = Math.Max(20, 136 * Math.Clamp(level, 0, 1));
         dc.DrawRoundedRectangle(Vertical(Lighten(c, 0.3), c), null, new Rect(12, 26, w, 48), 24, 24);
         if (charging) Bolt(dc, Colors.White);
+    }
+}
+
+/// <summary>
+/// Cyan Nexus: placas biseladas de obsidiana y pizarra (cristal ahumado), borde de 1 px en azul hielo, dos marcas
+/// cian en esquinas opuestas y el símbolo de trazo fino en hielo → cian. Sin sombras difusas ni neón.
+/// </summary>
+internal sealed class NexusIcons : IconPainter
+{
+    static Geometry Bevel(Rect r, double c)
+    {
+        var g = new StreamGeometry();
+        using (var x = g.Open())
+        {
+            x.BeginFigure(new Point(r.Left + c, r.Top), true, true);
+            x.LineTo(new Point(r.Right - c, r.Top), true, false);
+            x.LineTo(new Point(r.Right, r.Top + c), true, false);
+            x.LineTo(new Point(r.Right, r.Bottom - c), true, false);
+            x.LineTo(new Point(r.Right - c, r.Bottom), true, false);
+            x.LineTo(new Point(r.Left + c, r.Bottom), true, false);
+            x.LineTo(new Point(r.Left, r.Bottom - c), true, false);
+            x.LineTo(new Point(r.Left, r.Top + c), true, false);
+        }
+        g.Freeze();
+        return g;
+    }
+
+    public override void Paint(DrawingContext dc, string glyph, Color hue, IconState st, bool dark)
+    {
+        var ice = Design.NexusIce;
+        var r = new Rect(6, 6, 88, 88);
+        var shape = Bevel(r, 16);
+        bool hover = st == IconState.Hover, on = st == IconState.Active;
+        Color top = Color.FromRgb(0x18, 0x2E, 0x40), bottom = Color.FromRgb(0x0A, 0x12, 0x1A);
+        if (hover) { top = Lighten(top, 0.08); bottom = Lighten(bottom, 0.05); }
+        dc.DrawGeometry(Vertical(top, bottom), null, shape);
+        // luz interior del color de la función, muy contenida, abajo
+        var amb = new RadialGradientBrush { Center = new Point(0.5, 1.05), GradientOrigin = new Point(0.5, 1.05), RadiusX = 0.7, RadiusY = 0.6 };
+        amb.GradientStops.Add(new GradientStop(A(hue, on ? 0.40 : hover ? 0.30 : 0.20), 0));
+        amb.GradientStops.Add(new GradientStop(A(hue, 0), 1));
+        dc.PushClip(shape);
+        dc.DrawRectangle(amb, null, r);
+        // malla técnica tenue dentro de la placa
+        var grid = new Pen(new SolidColorBrush(A(ice, 0.05)), 1);
+        for (double x = 20; x < 94; x += 14) dc.DrawLine(grid, new Point(x, 6), new Point(x, 94));
+        for (double y = 20; y < 94; y += 14) dc.DrawLine(grid, new Point(6, y), new Point(94, y));
+        dc.Pop();
+        // borde fino en hielo, con más luz arriba
+        dc.DrawGeometry(null, new Pen(Vertical(A(ice, on ? 0.9 : 0.42), A(ice, on ? 0.45 : 0.12)), on ? 2.2 : 1.6), shape);
+        // marcas cian en esquinas opuestas (en los biseles)
+        var mark = new Pen(new SolidColorBrush(A(hue, on ? 1 : 0.85)), 3) { StartLineCap = PenLineCap.Flat, EndLineCap = PenLineCap.Flat };
+        dc.DrawLine(mark, new Point(6.5, 21), new Point(21, 6.5));
+        dc.DrawLine(mark, new Point(79, 93.5), new Point(93.5, 79));
+        var sym = Symbol(glyph, 44);
+        dc.DrawGeometry(Vertical(Mix(Design.NexusText, ice, 0.35), Lighten(hue, 0.1)), null, sym);
+    }
+
+    // barra: símbolo de trazo fino en blanco telemetría que baja a azul hielo
+    public override void PaintSymbol(DrawingContext dc, string glyph, Color fg, Color accent, bool dark) =>
+        dc.DrawGeometry(Vertical(fg, Mix(fg, Design.NexusIce, 0.55)), null, Symbol(glyph, 96));
+
+    public override void PaintBattery(DrawingContext dc, double level, bool charging, Color fg, Color accent, bool dark)
+    {
+        // batería técnica: cuerpo recto biselado y relleno en celdas cian
+        var body = new Rect(5, 20, 148, 60);
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(A(fg, 0.6)), 6), Bevel(body, 10));
+        dc.DrawRectangle(new SolidColorBrush(A(fg, 0.6)), null, new Rect(159, 38, 10, 24));
+        var c = LevelColor(level, charging, accent);
+        int cells = 6, lit = (int)Math.Ceiling(Math.Clamp(level, 0, 1) * cells - 0.01);
+        double cw = (148 - 24 - (cells - 1) * 5) / (double)cells;
+        for (int i = 0; i < cells; i++)
+        {
+            var cell = new Rect(17 + i * (cw + 5), 31, cw, 38);
+            dc.DrawRectangle(new SolidColorBrush(i < Math.Max(1, lit) ? c : A(fg, 0.10)), null, cell);
+        }
+        if (charging) Bolt(dc, fg);
+    }
+
+    // emblema: el nodo del fondo (cuadrado biselado con un rombo en el centro)
+    public override bool PaintEmblem(DrawingContext dc, Color fg, Color accent, bool dark)
+    {
+        var ice = Design.NexusIce;
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(A(ice, 0.95)), 7), Bevel(new Rect(14, 14, 72, 72), 22));
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(A(ice, 0.35)), 4), Bevel(new Rect(2, 2, 96, 96), 30));
+        var d = new StreamGeometry();
+        using (var x = d.Open())
+        {
+            x.BeginFigure(new Point(50, 32), true, true);
+            x.LineTo(new Point(68, 50), true, false);
+            x.LineTo(new Point(50, 68), true, false);
+            x.LineTo(new Point(32, 50), true, false);
+        }
+        d.Freeze();
+        dc.DrawGeometry(new SolidColorBrush(accent), null, d);
+        return true;
     }
 }

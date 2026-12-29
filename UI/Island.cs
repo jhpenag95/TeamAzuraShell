@@ -491,7 +491,7 @@ internal sealed class Island : Window
         var normal = on ? ChipOn : ChipBg;
         var b = new Border
         {
-            Child = row, Padding = new Thickness(11, 6, 12, 6), Margin = new Thickness(0, 0, 7, 7), CornerRadius = new CornerRadius(12),
+            Child = row, Padding = new Thickness(11, 6, 12, 6), Margin = new Thickness(0, 0, 7, 7), CornerRadius = new CornerRadius(Design.IsNexus(S) ? 3 : 12),
             Background = normal, Cursor = Cursors.Hand, ToolTip = tip,
         };
         b.MouseEnter += (_, _) => b.Background = ChipHover;
@@ -1158,7 +1158,7 @@ internal sealed class Island : Window
         string app = AppLabel(np.App);
         var cover = new Border
         {
-            Width = 58, Height = 58, CornerRadius = new CornerRadius(14), Cursor = Cursors.Hand, ToolTip = app == "Reproduciendo" ? "Abrir la app" : $"Abrir {app}",
+            Width = 58, Height = 58, CornerRadius = new CornerRadius(Design.IsNexus(S) ? 4 : 14), Cursor = Cursors.Hand, ToolTip = app == "Reproduciendo" ? "Abrir la app" : $"Abrir {app}",
             Background = np.Cover != null ? new ImageBrush(np.Cover) { Stretch = Stretch.UniformToFill } : CoverPlaceholder(),
             Opacity = np.Playing ? 1 : 0.55, RenderTransformOrigin = new Point(0.5, 0.5), RenderTransform = new ScaleTransform(np.Playing ? 1 : 0.94, np.Playing ? 1 : 0.94),
         };

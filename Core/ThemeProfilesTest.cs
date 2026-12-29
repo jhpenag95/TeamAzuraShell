@@ -84,6 +84,34 @@ internal static class ThemeProfilesTest
         ThemeProfiles.Package(s2, UiDesign.Hud);
         Check("vuelta a HUD: fondo propio recordado", s2.WallpaperDark == @"C:\x\mio.jpg");
 
+        // Cyan Nexus: tema independiente, siempre oscuro, con su color, fondo, cursores y tipografía
+        var n = new Settings { ThemeActive = false, Mode = ThemeMode.Claro };
+        ThemeProfiles.Package(n, UiDesign.Cumbre); n.ThemeActive = true;
+        n.Accent = "#FF0000"; // color propio en Cumbre
+        ThemeProfiles.Remember(n);
+        ThemeProfiles.Package(n, UiDesign.Nexus);
+        var np = ThemeProfiles.Get(UiDesign.Nexus);
+        Check("Nexus: perfil propio en el selector", np.Design == UiDesign.Nexus && np.Name == "Cyan Nexus" && ThemeProfiles.All.Count(p => p.Design == UiDesign.Nexus) == 1);
+        Check("Nexus: cian eléctrico, fondo, cursores y botones propios", n.Accent == Design.NexusAccent && n.WallpaperDark!.EndsWith("Azura-Nexus-Oscuro.jpg") && n.Cursors == CursorScheme.Nexus && n.CaptionButtons == CaptionStyle.Hud);
+        Check("Nexus: tipografía y marco como piezas", np.Has(ThemePart.Tipografia) && np.Has(ThemePart.Marco) && n.ThemeFonts && n.TitleAccentStyle == TitleAccent.Borde);
+        Check("Nexus: siempre oscuro sin tocar el modo elegido", n.IsDarkNow() && n.Mode == ThemeMode.Claro);
+        n.Accent = "#22AAFF"; // color propio en Nexus
+        ThemeProfiles.Remember(n);
+        ThemeProfiles.Package(n, UiDesign.Cumbre);
+        Check("Nexus → Cumbre: vuelve el color y el modo claro de Cumbre", n.Accent == "#FF0000" && !n.IsDarkNow() && n.Design == UiDesign.Cumbre);
+        ThemeProfiles.Remember(n);
+        ThemeProfiles.Package(n, UiDesign.Nexus);
+        Check("Cumbre → Nexus: se recuerda su color propio", n.Accent == "#22AAFF");
+        ThemeProfiles.Remember(n);
+        ThemeProfiles.Package(n, UiDesign.Azura);
+        ThemeProfiles.Reset(n, UiDesign.Nexus);
+        ThemeProfiles.Package(n, UiDesign.Nexus);
+        Check("Restablecer Nexus: vuelve el cian de fábrica", n.Accent == Design.NexusAccent);
+        Check("Los cuatro temas anteriores siguen en el selector", new[] { UiDesign.Cumbre, UiDesign.Azura, UiDesign.Hud, UiDesign.Isla }.All(d => ThemeProfiles.All.Any(p => p.Design == d)));
+        var jsonN = JsonSerializer.Serialize(n);
+        var back2 = JsonSerializer.Deserialize<Settings>(jsonN)!;
+        Check("JSON: Nexus se guarda y se lee", back2.Design == UiDesign.Nexus && back2.Cursors == CursorScheme.Nexus);
+
         sb.AppendLine(fails == 0 ? "TODO OK" : $"{fails} FALLOS");
         return sb.ToString();
     }

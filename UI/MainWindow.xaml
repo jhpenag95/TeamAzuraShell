@@ -142,6 +142,8 @@
                                     <RadioButton Style="{StaticResource Segment}" GroupName="mode" x:Name="ModeAuto" Checked="Mode_Checked">🕒  Automático</RadioButton>
                                 </StackPanel>
                             </Border>
+                            <TextBlock x:Name="ModeNexusNote" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,10,0,0" Visibility="Collapsed"
+                                       Text="Cyan Nexus es un tema oscuro: mientras esté aplicado, todo se ve en modo oscuro. El modo que elijas aquí se guarda y vuelve al cambiar a otro tema." />
                             <StackPanel x:Name="AutoPanel" Orientation="Horizontal" Margin="0,14,0,0">
                                 <TextBlock Text="Claro desde las" VerticalAlignment="Center" />
                                 <TextBox x:Name="LightHour" Width="46" Margin="8,0" TextAlignment="Center" LostFocus="Hours_Changed" />

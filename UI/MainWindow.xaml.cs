@@ -62,6 +62,7 @@ public partial class MainWindow : Window
         ModeDark.IsChecked = S.Mode == ThemeMode.Oscuro;
         ModeLight.IsChecked = S.Mode == ThemeMode.Claro;
         ModeAuto.IsChecked = S.Mode == ThemeMode.Automatico;
+        ModeNexusNote.Visibility = S.ThemeActive && Design.IsNexus(S) ? Visibility.Visible : Visibility.Collapsed;
         AutoPanel.Visibility = S.Mode == ThemeMode.Automatico ? Visibility.Visible : Visibility.Collapsed;
         LightHour.Text = S.LightFromHour.ToString();
         DarkHour.Text = S.DarkFromHour.ToString();
@@ -210,6 +211,8 @@ public partial class MainWindow : Window
         ? "Tema Cumbre: al abrir, la ventana se asienta con un leve zoom; al cerrar, se aleja y se desvanece; al minimizar, efecto genio: se estrecha por abajo y se desliza dentro del dock (y vuelve al restaurar)."
         : Design.IsIsla(S)
         ? "Tema Isla: al abrir, la ventana sale de la isla negra y se estira hasta su lugar con un rebote suave; al cerrar, se encoge y vuelve a la isla; al minimizar y restaurar, viaja al dock como una píldora."
+        : Design.IsNexus(S)
+        ? "Tema Cyan Nexus: al abrir, un marco biselado de línea fina aparece con marcas cian en las esquinas y un barrido de luz recorre la ventana de arriba abajo; al cerrar, el marco se contrae y se apaga; al minimizar y restaurar, viaja al dock y vuelve, sin rebotes."
         : Design.IsHud(S)
         ? "Tema Neo Fluent: al abrir, la ventana sube y se asienta con un leve zoom mientras una luz ambiental azul y violeta se desvanece; al cerrar, baja y se disuelve; al minimizar y restaurar, viaja al dock y vuelve."
         : "Tema Azura: al abrir, un aro de cristal luminoso se expande con un brillo; al cerrar, se encoge y se desvanece; al minimizar y restaurar, vuela al dock y vuelve.";
@@ -884,6 +887,7 @@ public partial class MainWindow : Window
         (CursorScheme.Grafito, "Grafito", "Retro pixel-art con reloj de arena animado.", "Grafito"),
         (CursorScheme.Coral, "Coral", "Caricatura: formas gruesas, contorno marcado y molinete.", "Coral"),
         (CursorScheme.Cumbre, "Cumbre", "Estilo de escritorio Mac: flecha negra con borde blanco, mano blanca y anillo azul.", "Cumbre"),
+        (CursorScheme.Nexus, "Cyan Nexus", "Dardo angular de pizarra con contorno hielo y filete cian.", "Nexus"),
         (CursorScheme.Windows, "Windows", "Los cursores originales del sistema.", null),
     };
 

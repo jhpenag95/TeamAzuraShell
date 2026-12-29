@@ -150,23 +150,25 @@ public partial class MainWindow
         grid.Children.Add(bg);
 
         var accent = ThemeService.ParseColor(IsApplied(p) ? S.Accent : p.Accent);
-        bool hud = p.Design == UiDesign.Hud, isla = p.Design == UiDesign.Isla, mac = p.Design == UiDesign.Cumbre;
-        Color glass = dark ? Color.FromArgb(0x8C, 0x1C, 0x1C, 0x22) : Color.FromArgb(0xB4, 0xF4, 0xF4, 0xF6);
+        bool hud = p.Design == UiDesign.Hud, isla = p.Design == UiDesign.Isla, mac = p.Design == UiDesign.Cumbre, nexus = p.Design == UiDesign.Nexus;
+        Color glass = nexus ? Color.FromArgb(0xB0, 0x12, 0x22, 0x2F) : dark ? Color.FromArgb(0x8C, 0x1C, 0x1C, 0x22) : Color.FromArgb(0xB4, 0xF4, 0xF4, 0xF6);
+        if (nexus) { var wp = Thumb(p.WallpaperFile(true)); if (wp != null) bg.Background = new ImageBrush(wp) { Stretch = Stretch.UniformToFill }; } // siempre oscuro
         double k = height / 150.0;
 
         bool Want(ThemePart x) => IsApplied(p) ? ThemeProfiles.Info(x).Get(S) : ThemeProfiles.Wanted(S, p, x);
 
         // barra superior
-        var bar = new Border { Height = 9 * k, VerticalAlignment = VerticalAlignment.Top, Background = new SolidColorBrush(hud ? Color.FromArgb(0xC0, 0x12, 0x16, 0x24) : glass), CornerRadius = new CornerRadius(shape.TopLeft, shape.TopRight, 0, 0) };
+        var bar = new Border { Height = 9 * k, VerticalAlignment = VerticalAlignment.Top, Background = new SolidColorBrush(hud ? Color.FromArgb(0xC0, 0x12, 0x16, 0x24) : nexus ? Color.FromArgb(0xD0, 0x0A, 0x10, 0x17) : glass), CornerRadius = new CornerRadius(shape.TopLeft, shape.TopRight, 0, 0) };
+        if (nexus) { bar.BorderBrush = new SolidColorBrush(Color.FromArgb(0x70, 0x7D, 0xD3, 0xFC)); bar.BorderThickness = new Thickness(0, 0, 0, 1); }
         if (Want(ThemePart.BarraSuperior)) grid.Children.Add(bar);
         if (isla && Want(ThemePart.Isla)) grid.Children.Add(new Border { Width = 46 * k, Height = 12 * k, CornerRadius = new CornerRadius(6 * k), Background = Brushes.Black, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 3 * k, 0, 0) });
 
         // ventana
         var win = new Border
         {
-            Width = 150 * k, Height = 78 * k, CornerRadius = new CornerRadius(6 * k), Margin = new Thickness(-30 * k, 8 * k, 0, 0),
+            Width = 150 * k, Height = 78 * k, CornerRadius = new CornerRadius((nexus ? 2 : 6) * k), Margin = new Thickness(-30 * k, 8 * k, 0, 0),
             Background = new SolidColorBrush(glass), BorderThickness = new Thickness(1),
-            BorderBrush = new SolidColorBrush(Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)),
+            BorderBrush = new SolidColorBrush(nexus ? Color.FromArgb(0x80, 0x7D, 0xD3, 0xFC) : Color.FromArgb(0x40, 0xFF, 0xFF, 0xFF)),
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
         };
         var dots = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(6 * k, 5 * k, 0, 0), HorizontalAlignment = mac || isla ? HorizontalAlignment.Left : HorizontalAlignment.Right };
@@ -185,7 +187,8 @@ public partial class MainWindow
         {
             var wcol = new StackPanel { HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 16 * k, 10 * k, 0) };
             for (int i = 0; i < 2; i++)
-                wcol.Children.Add(new Border { Width = 38 * k, Height = 30 * k, CornerRadius = new CornerRadius(7 * k), Background = new SolidColorBrush(glass), Margin = new Thickness(0, 0, 0, 5 * k) });
+                wcol.Children.Add(new Border { Width = 38 * k, Height = 30 * k, CornerRadius = new CornerRadius((nexus ? 2 : 7) * k), Background = new SolidColorBrush(glass), Margin = new Thickness(0, 0, 0, 5 * k),
+                                               BorderBrush = nexus ? new SolidColorBrush(Color.FromArgb(0x60, 0x7D, 0xD3, 0xFC)) : null, BorderThickness = new Thickness(nexus ? 1 : 0) });
             grid.Children.Add(wcol);
         }
 
@@ -197,10 +200,12 @@ public partial class MainWindow
             Padding = new Thickness(4 * k, 3 * k, 4 * k, 3 * k),
         };
         if (hud) { dock.BorderBrush = new SolidColorBrush(Color.FromArgb(0x30, 0xFF, 0xFF, 0xFF)); dock.BorderThickness = new Thickness(1); }
+        if (nexus) { dock.CornerRadius = new CornerRadius(2 * k); dock.BorderBrush = new SolidColorBrush(Color.FromArgb(0x80, 0x7D, 0xD3, 0xFC)); dock.BorderThickness = new Thickness(1); }
         var icons = new StackPanel { Orientation = Orientation.Horizontal };
-        var iconColors = new[] { accent, Color.FromRgb(0x34, 0xC7, 0x59), Color.FromRgb(0xFF, 0x9F, 0x0A), Color.FromRgb(0xAF, 0x52, 0xDE), Color.FromRgb(0x5A, 0xC8, 0xFA), Color.FromRgb(0xFF, 0x45, 0x3A) };
+        var iconColors = nexus ? new[] { accent, Color.FromRgb(0x7D, 0xD3, 0xFC), accent, Color.FromRgb(0x7D, 0xD3, 0xFC), accent, Color.FromRgb(0x7D, 0xD3, 0xFC) } : new[] { accent, Color.FromRgb(0x34, 0xC7, 0x59), Color.FromRgb(0xFF, 0x9F, 0x0A), Color.FromRgb(0xAF, 0x52, 0xDE), Color.FromRgb(0x5A, 0xC8, 0xFA), Color.FromRgb(0xFF, 0x45, 0x3A) };
         foreach (var c in iconColors)
-            icons.Children.Add(new Border { Width = 10 * k, Height = 10 * k, CornerRadius = new CornerRadius(3 * k), Background = new SolidColorBrush(isla ? Color.FromRgb(0x3A, 0x3A, 0x3E) : c), Margin = new Thickness(1.5 * k, 0, 1.5 * k, 0) });
+            icons.Children.Add(new Border { Width = 10 * k, Height = 10 * k, CornerRadius = new CornerRadius(3 * k), Background = new SolidColorBrush(isla ? Color.FromRgb(0x3A, 0x3A, 0x3E) : nexus ? Color.FromRgb(0x16, 0x2A, 0x3A) : c), Margin = new Thickness(1.5 * k, 0, 1.5 * k, 0),
+                                              BorderBrush = nexus ? new SolidColorBrush(c) : null, BorderThickness = new Thickness(nexus ? 1 : 0) });
         dock.Child = icons;
         if (Want(ThemePart.Dock)) grid.Children.Add(dock);
         return grid;
@@ -249,7 +254,7 @@ public partial class MainWindow
         var apply = new Button { Style = St("AccentBtn"), Content = White(applied ? "Volver a aplicar" : "Aplicar tema"), IsEnabled = !_themeBusy };
         AutomationProperties.SetAutomationId(apply, "ThemeApplyDetail");
         apply.Click += async (_, _) => await ApplyThemeUi(d);
-        bool hasAccent = d switch { UiDesign.Hud => S.AccentHud, UiDesign.Isla => S.AccentIsla, UiDesign.Cumbre => S.AccentCumbre, _ => S.AccentBeforeHud } is { } a
+        bool hasAccent = ThemeProfiles.SavedAccent(S, d) is { } a
                          && !string.Equals(a, p.Accent, StringComparison.OrdinalIgnoreCase);
         var reset = new Button
         {
@@ -287,7 +292,7 @@ public partial class MainWindow
             Margin = new Thickness(0, 3, 0, 3),
             Children = { new TextBlock { Text = k, Width = 170, Style = St("Sub"), Margin = new Thickness(0) }, new TextBlock { Text = v, TextWrapping = TextWrapping.Wrap } },
         });
-        string accent = applied ? S.Accent : (d switch { UiDesign.Hud => S.AccentHud, UiDesign.Isla => S.AccentIsla, UiDesign.Cumbre => S.AccentCumbre, _ => S.AccentBeforeHud } ?? p.Accent);
+        string accent = applied ? S.Accent : (ThemeProfiles.SavedAccent(S, d) ?? p.Accent);
         Line("Color de énfasis", accent.ToUpperInvariant());
         Line("Fondo", $"«{(p.Wallpaper == "NeoFluent" ? "Neo Fluent" : p.Wallpaper)}» claro y oscuro (según el modo)");
         Line("Cursores", p.Cursors switch { CursorScheme.SegunModo => "Azura (según el modo)", CursorScheme.Neon => "Neón", var c => c.ToString() });

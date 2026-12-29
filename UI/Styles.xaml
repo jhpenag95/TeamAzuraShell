@@ -4,6 +4,7 @@
 
     <SolidColorBrush x:Key="Accent" Color="#2F7BFF" />
     <SolidColorBrush x:Key="AccentHover" Color="#4F91FF" />
+    <SolidColorBrush x:Key="OnAccent" Color="White" />
     <FontFamily x:Key="Ui">Segoe UI Variable Text, Segoe UI</FontFamily>
     <FontFamily x:Key="UiDisplay">Segoe UI Variable Display, Segoe UI</FontFamily>
     <FontFamily x:Key="Icons">Segoe Fluent Icons, Segoe MDL2 Assets</FontFamily>
@@ -191,7 +192,7 @@
     <Style x:Key="AccentBtn" TargetType="Button" BasedOn="{StaticResource Btn}">
         <Setter Property="Background" Value="{DynamicResource Accent}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-        <Setter Property="Foreground" Value="White" />
+        <Setter Property="Foreground" Value="{DynamicResource OnAccent}" />
     </Style>
     <Style x:Key="Chip" TargetType="Button" BasedOn="{StaticResource Btn}">
         <Setter Property="Padding" Value="10,4" />

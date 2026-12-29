@@ -287,6 +287,19 @@ public partial class App : System.Windows.Application
             else if (which.StartsWith("ventana-min:")) Core.Shell.Minimize((IntPtr)long.Parse(which["ventana-min:".Length..]));
             else if (which.StartsWith("ventana-act:")) Core.Shell.Activate((IntPtr)long.Parse(which["ventana-act:".Length..]));
             else if (which == "cc-estado") _ = CcProbe();
+            else if (which.StartsWith("ajustes:")) OpenSettings(which["ajustes:".Length..]);
+            else if (which.StartsWith("diseno:"))
+            {
+                // pruebas: solo en memoria, la piel de Azura de otro tema (sin fondo, cursores ni cambios en Windows)
+                Settings.Design = Enum.Parse<Core.UiDesign>(which["diseno:".Length..]);
+                Settings.Accent = Core.ThemeProfiles.Get(Settings.Design).Accent;
+                UpdateUiAccent();
+                StopTopBar(); StartTopBar();
+                ApplyDesign(false);
+                ApplyIsland();
+                _widgets?.Restyle();
+                Core.ThemeIcons.Invalidate();
+            }
             else if (which.StartsWith("cc-seccion:")) UI.QuickPanel.TestSection(which["cc-seccion:".Length..]);
             else if (which.StartsWith("cc-orden:")) UI.QuickPanel.TestToggle(which["cc-orden:".Length..]);
             else if (which.StartsWith("dock-clic:")) Dock?.TestClick(which["dock-clic:".Length..]);
@@ -699,6 +712,10 @@ public partial class App : System.Windows.Application
         var c = ThemeService.ParseColor(Settings.Accent);
         Resources["Accent"] = new Media.SolidColorBrush(c);
         Resources["AccentHover"] = new Media.SolidColorBrush(ThemeService.Shade(c, 0.15));
+        // texto sobre el énfasis: oscuro si el color es claro (cian de Cyan Nexus), blanco si no
+        static double Lin(byte v) { double x = v / 255.0; return x <= 0.04045 ? x / 12.92 : Math.Pow((x + 0.055) / 1.055, 2.4); }
+        double l = 0.2126 * Lin(c.R) + 0.7152 * Lin(c.G) + 0.0722 * Lin(c.B);
+        Resources["OnAccent"] = new Media.SolidColorBrush(l > 0.36 ? Media.Color.FromRgb(0x06, 0x14, 0x22) : Media.Colors.White);
         Core.ThemeIcons.Invalidate(); // y al color de énfasis
     }
 

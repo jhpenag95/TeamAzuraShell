@@ -12,6 +12,7 @@ Todo se controla desde su panel (doble clic en el ícono de la bandeja o abriend
 | Azura | Azul oscuro con transparencias y brillos |
 | Neo Fluent | Futurismo premium: evolución de Windows 11 en azul noche, azul eléctrico y violeta |
 | Isla | Grafito con una isla dinámica arriba (hora, música, batería, uso de IA) |
+| **Cyan Nexus** | Sistema de control futurista: obsidiana abisal, pizarra translúcida y acentos cian eléctrico, bordes biselados, Space Grotesk y JetBrains Mono. Siempre oscuro |
 
 ### Cómo funcionan los temas (página «Temas»)
 
@@ -293,6 +294,7 @@ Con Cumbre aplicado, las piezas de Azura toman la disposición de Mac (sin recur
 ## Recursos y licencias
 
 - Tipografía **Inter** (Rasmus Andersson, licencia SIL Open Font License 1.1) incluida dentro de Azura; no se instala en Windows.
+- Tipografías **Space Grotesk** (Florian Karsten) y **JetBrains Mono** (JetBrains), licencia SIL Open Font License 1.1, incluidas dentro de Azura para Cyan Nexus; no se instalan en Windows. El peso SemiBold 600 de Space Grotesk se obtiene de su fuente variable oficial (la familia no publica ese archivo suelto).
 - Fondos, cursores, íconos y sonidos: **originales de Azura**, generados por código. No se usan recursos de Apple ni de Microsoft.
 - Clima: Open-Meteo (gratuito, sin cuenta). Solo se envía el nombre de la ciudad escrita.
 
@@ -337,6 +339,41 @@ canto de luz fino, así que funciona igual sobre fondos claros y oscuros. El .ic
 el encabezado de Ajustes y, en el diseño Azura, el emblema de la barra superior y el botón de apps del dock. Los
 recursos en alta calidad (PNG hasta 1024 px, símbolo para fondo claro y oscuro, .ico) están en la carpeta Azura\Marca.
 
+## Tema Cyan Nexus
+
+Un sistema de control de nueva generación: preciso, sobrio y profesional, sin estética de videojuego.
+
+- **Paleta**: fondo Obsidiana Abisal `#0A1017`, superficies Pizarra Translúcida `#12222F`, primario Cian Eléctrico
+  `#38BDF8` (solo en lo activo e importante), bordes y resaltes Azul Hielo Neón `#7DD3FC`, texto Blanco Telemetría `#E2E8F0`.
+- **Tipografía**: encabezados en Space Grotesk SemiBold 600; texto, datos y cifras en JetBrains Mono Regular 400.
+  Se apaga con la pieza «Tipografía del tema» (vuelve Segoe UI Variable).
+- **Geometría**: esquinas casi rectas (3–6 px), placas con biseles a 45°, líneas de 1 px en azul hielo con más luz arriba.
+- **Barra superior**: cristal ahumado de obsidiana, cápsulas de pizarra con borde hielo, la app activa con velo y borde
+  cian, emblema propio (el nodo biselado del fondo), íconos de trazo fino y batería técnica en celdas.
+- **Dock**: cristal ahumado con más cuerpo (se lee sobre ventanas claras), placas biseladas de pizarra, indicador de app
+  abierta como un segmento recto cian (más largo en la app activa), globos rectos con borde cian y un salto corto al abrir.
+- **Isla dinámica**: el mismo material que la barra (se ven como una pieza), radio de 8 px, canto azul hielo, barras de
+  volumen y progreso en cian, fichas angulares y movimiento preciso, casi sin rebote.
+- **Widgets, ventanas, menús, Inicio, notificaciones y centro de control**: paneles de cristal ahumado (pizarra →
+  obsidiana), bordes hielo, selección con velo cian y una línea cian; la ventana de Ajustes lleva una malla digital
+  casi invisible de fondo. Los botones de énfasis usan texto oscuro sobre el cian para que se lean bien.
+- **Íconos**: paquete propio de placas biseladas con marcas cian en dos esquinas, malla tenue y símbolo hielo → cian;
+  apps de Windows, carpetas y unidades en línea fina angular; los logos de otras apps en dos tonos (abismo cian → hielo)
+  para que todo el dock comparta la identidad. Sin colores cálidos: solo se respetan los rojos de alerta.
+- **Animaciones de ventanas**: al abrir, un marco biselado de línea fina con marcas cian en las esquinas y un barrido de
+  luz que baja por la ventana; al cerrar, se contrae y se apaga; minimizar y restaurar viajan al dock sin rebote.
+- **Fondo «Nexus»**: obsidiana con una malla en perspectiva que se pierde en un horizonte de luz hielo, trazos angulares
+  finos que convergen en un nodo central y una luz cian contenida (variante «Claro» en pizarra, también oscura).
+  Lo genera `Azura\_build\wallpaper_nexus.py`.
+- **Cursores**: conjunto «Cyan Nexus» (ver Cursores).
+- **Siempre oscuro**: mientras Cyan Nexus está aplicado, Azura y Windows se ven en modo oscuro (el tema no usa fondos
+  claros). El modo elegido en «Apariencia» se guarda y vuelve al cambiar a otro tema; la página lo indica.
+- **Independiente**: es un perfil más, con su propio color, preferencias por pieza y restablecimiento; aplicarlo, quitarlo
+  o pasar a otro tema no cambia nada de Cumbre, Azura, Neo Fluent ni Isla.
+- **Limitaciones**: la letra monoespaciada es más ancha, así que algunos nombres largos (apps en el Inicio) se recortan
+  antes con «…»; las alertas (batería baja, memoria alta) conservan su color de estado; los globos de ayuda (tooltips)
+  usan el estilo de Windows, como en los demás temas.
+
 ## Cursores
 
 Colección propia de 17 estados por conjunto (normal, texto, ocupado, segundo plano, precisión, escritura a mano,
@@ -353,6 +390,7 @@ espera es un aro con un arco de luz que gira y se alarga y acorta (14 fotogramas
 | Oscuro / Claro | Azura (según el modo) | Azul noche con borde blanco / porcelana con borde azul noche; acentos azur → violeta del logo |
 | Aurora | Neo Fluent | Grafito azul noche, contorno blanco fino y filete interior azul → violeta |
 | Cristal | Isla | Vidrio esmerilado blanco translúcido, contorno grafito, acento lavanda |
+| Cyan Nexus | Cyan Nexus | Dardo angular de pizarra translúcida, contorno azul hielo fino, filete interior cian y un resplandor mínimo |
 | Neón, Grafito, Coral | A elección | Cian luminoso con resplandor / carbón mate con ámbar / coral → durazno con ciruela |
 
 Los archivos se generan con `Azura\_build\cursors.py` (formas en `cursor_premium.py`). Los anteriores están en

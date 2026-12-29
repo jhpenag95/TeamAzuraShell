@@ -109,6 +109,7 @@ internal sealed class TopBar : Window
         if (_mac) { MacRelief(dark); return; }
         if (Design.IsIsla(S)) { IslaRelief(dark); return; }
         if (Design.IsCumbre(S)) { CumbreRelief(dark); return; }
+        if (Design.IsNexus(S)) { NexusRelief(); return; }
         if (!Design.IsHud(S)) { AzuraRelief(dark); return; }
         NeoRelief(dark);
     }
@@ -133,6 +134,28 @@ internal sealed class TopBar : Window
             c.BorderBrush = dark
                 ? new LinearGradientBrush(Color.FromArgb(0x24, 0xFF, 0xFF, 0xFF), Color.FromArgb(0x08, 0xFF, 0xFF, 0xFF), 90)
                 : new LinearGradientBrush(Color.FromArgb(0x14, 0x0A, 0x10, 0x24), Color.FromArgb(0x24, 0x0A, 0x10, 0x24), 90);
+        }
+    }
+
+    /// <summary>
+    /// Cyan Nexus: cápsulas de pizarra translúcida con esquinas mínimas y un borde de 1 px en azul hielo (más luz
+    /// arriba); la app activa lleva un velo cian y un borde cian eléctrico, sin brillos.
+    /// </summary>
+    void NexusRelief()
+    {
+        var ac = Design.AccentColor(S);
+        var ice = Design.NexusIce;
+        foreach (var c in _capsules)
+        {
+            bool app = c == _appCapsule;
+            c.CornerRadius = new CornerRadius(3);
+            if (c.Child is Border inner) inner.CornerRadius = new CornerRadius(2);
+            c.Background = app
+                ? new LinearGradientBrush(Color.FromArgb(0x2C, ac.R, ac.G, ac.B), Color.FromArgb(0x10, ac.R, ac.G, ac.B), 90)
+                : new LinearGradientBrush(Color.FromArgb(0x66, 0x16, 0x2A, 0x3A), Color.FromArgb(0x40, 0x12, 0x22, 0x2F), 90);
+            c.BorderBrush = app
+                ? new LinearGradientBrush(Color.FromArgb(0x99, ac.R, ac.G, ac.B), Color.FromArgb(0x33, ac.R, ac.G, ac.B), 90)
+                : new LinearGradientBrush(Color.FromArgb(0x40, ice.R, ice.G, ice.B), Color.FromArgb(0x12, ice.R, ice.G, ice.B), 90);
         }
     }
 

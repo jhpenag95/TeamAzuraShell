@@ -130,6 +130,15 @@ public static class ThemeProfiles
             Parts = With(), DefaultOff = new[] { ThemePart.Widgets },
             Widgets = new[] { WidgetKind.Reloj, WidgetKind.Clima, WidgetKind.Bateria },
         },
+        new()
+        {
+            Design = UiDesign.Nexus, Name = "Cyan Nexus", Tagline = "Sistema de control futurista",
+            Description = "Obsidiana abisal y pizarra translúcida con acentos cian eléctrico: superficies de cristal ahumado, bordes biselados con líneas finas de azul hielo, íconos de trazo fino, encabezados en Space Grotesk y datos en JetBrains Mono, fondo «Nexus» con malla en perspectiva, cursores en dardo angular y animaciones precisas con un barrido de luz discreto. Siempre oscuro.",
+            Accent = Design.NexusAccent, Wallpaper = "Nexus", Cursors = CursorScheme.Nexus, Caption = CaptionStyle.Hud,
+            Frame = TitleAccent.Borde, Font = "Space Grotesk · JetBrains Mono", SoundPack = "Azura", Animations = "marco biselado con barrido de luz cian",
+            Parts = With(ThemePart.Marco, ThemePart.Tipografia), DefaultOff = new[] { ThemePart.Widgets },
+            Widgets = new[] { WidgetKind.RelojDigital, WidgetKind.Sistema, WidgetKind.Clima, WidgetKind.Calendario },
+        },
     };
 
     public static ThemeProfile Get(UiDesign d) => All.FirstOrDefault(p => p.Design == d) ?? All[0];
@@ -249,6 +258,7 @@ public static class ThemeProfiles
             if (s.Design == UiDesign.Hud) s.AccentHud = s.Accent;
             else if (s.Design == UiDesign.Isla) s.AccentIsla = s.Accent;
             else if (s.Design == UiDesign.Cumbre) s.AccentCumbre = s.Accent;
+            else if (s.Design == UiDesign.Nexus) s.AccentNexus = s.Accent;
             else if (!string.Equals(s.Accent, Design.HudAccent, StringComparison.OrdinalIgnoreCase)) s.AccentBeforeHud = s.Accent;
         }
         var p = Get(d);
@@ -256,7 +266,7 @@ public static class ThemeProfiles
         s.Design = d;
         // el cian del antiguo «HUD futurista» no se hereda en Neo Fluent: vuelve el azul eléctrico del tema
         if (string.Equals(s.AccentHud, "#22D3EE", StringComparison.OrdinalIgnoreCase)) s.AccentHud = null;
-        s.Accent = d switch { UiDesign.Hud => s.AccentHud, UiDesign.Isla => s.AccentIsla, UiDesign.Cumbre => s.AccentCumbre, _ => s.AccentBeforeHud } ?? p.Accent;
+        s.Accent = SavedAccent(s, d) ?? p.Accent;
         s.Cursors = pr.Cursors ?? p.Cursors;
         s.WindowLook = WindowLook.Personalizado;
         s.Backdrop = Backdrop.Acrylic;
@@ -280,7 +290,15 @@ public static class ThemeProfiles
             case UiDesign.Hud: s.AccentHud = null; break;
             case UiDesign.Isla: s.AccentIsla = null; break;
             case UiDesign.Cumbre: s.AccentCumbre = null; break;
+            case UiDesign.Nexus: s.AccentNexus = null; break;
             default: s.AccentBeforeHud = null; break;
         }
     }
+
+    /// <summary>Último color de énfasis elegido en un tema (null = el del perfil).</summary>
+    public static string? SavedAccent(Settings s, UiDesign d) => d switch
+    {
+        UiDesign.Hud => s.AccentHud, UiDesign.Isla => s.AccentIsla, UiDesign.Cumbre => s.AccentCumbre, UiDesign.Nexus => s.AccentNexus,
+        _ => s.AccentBeforeHud,
+    };
 }

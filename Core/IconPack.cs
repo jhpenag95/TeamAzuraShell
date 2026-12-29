@@ -43,12 +43,12 @@ internal static class IconPack
     {
         if (!s.IconPackApps) return original;
         string style = Design.Style(s);
-        bool isla = Design.IsIsla(s), cumbre = Design.IsCumbre(s);
+        bool isla = Design.IsIsla(s), cumbre = Design.IsCumbre(s), nexus = Design.IsNexus(s);
         var key = KeyFor(aumid, exePath, target);
         string ck = $"{style}|{s.Accent}|{key ?? "plate:" + (aumid ?? exePath ?? target)}|{size}";
         if (Cache.TryGetValue(ck, out var hit)) return hit;
-        ImageSource? img = key != null ? Render(key, Design.IsHud(s), Design.AccentColor(s), size, isla, cumbre)
-                         : original != null ? Plate(original, Design.IsHud(s), Design.AccentColor(s), size, isla, cumbre) : null;
+        ImageSource? img = key != null ? Render(key, Design.IsHud(s), Design.AccentColor(s), size, isla, cumbre, nexus)
+                         : original != null ? Plate(original, Design.IsHud(s), Design.AccentColor(s), size, isla, cumbre, nexus) : null;
         if (img != null) Cache[ck] = img;
         return img ?? original;
     }
@@ -66,17 +66,17 @@ internal static class IconPack
     static readonly int[] IcoSizes = { 16, 20, 24, 32, 40, 48, 64, 96, 128, 256 };
 
     /// <summary>Escribe todos los .ico del Explorador en una carpeta.</summary>
-    public static void WriteExplorerIcons(string dir, bool hud, Color accent, bool isla = false, bool cumbre = false)
+    public static void WriteExplorerIcons(string dir, bool hud, Color accent, bool isla = false, bool cumbre = false, bool nexus = false)
     {
         Directory.CreateDirectory(dir);
-        foreach (var k in ExplorerKeys) WriteIco(System.IO.Path.Combine(dir, k + ".ico"), k, hud, accent, isla, cumbre);
+        foreach (var k in ExplorerKeys) WriteIco(System.IO.Path.Combine(dir, k + ".ico"), k, hud, accent, isla, cumbre, nexus);
     }
 
-    static void WriteIco(string path, string key, bool hud, Color accent, bool isla, bool cumbre)
+    static void WriteIco(string path, string key, bool hud, Color accent, bool isla, bool cumbre, bool nexus)
     {
         var pngs = IcoSizes.Select(sz =>
         {
-            var bmp = Render(key, hud, accent, sz, isla, cumbre);
+            var bmp = Render(key, hud, accent, sz, isla, cumbre, nexus);
             var enc = new PngBitmapEncoder();
             enc.Frames.Add(BitmapFrame.Create(bmp));
             using var ms = new MemoryStream();
@@ -117,7 +117,7 @@ internal static class IconPack
 
     static readonly Color HudFill = Color.FromRgb(0x0F, 0x1E, 0x2E);
 
-    public static BitmapSource Render(string key, bool hud, Color accent, int size, bool isla = false, bool cumbre = false)
+    public static BitmapSource Render(string key, bool hud, Color accent, int size, bool isla = false, bool cumbre = false, bool nexus = false)
     {
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
@@ -125,7 +125,8 @@ internal static class IconPack
             dc.PushTransform(new ScaleTransform(size / 100.0, size / 100.0));
             // a tamaños pequeños, trazos más gruesos para que se lean
             double weight = size <= 20 ? 1.7 : size <= 32 ? 1.35 : size <= 48 ? 1.12 : 1.0;
-            if (hud) NeoRender(dc, key, accent, weight);
+            if (nexus) NexusRender(dc, key, accent, weight);
+            else if (hud) NeoRender(dc, key, accent, weight);
             else if (key.StartsWith("folder") || key is "desktop" or "documents" or "downloads" or "pictures" or "music" or "videos")
                 if (cumbre) CumbreFolder(dc, key, weight); else if (isla) IslaFolder(dc, key, accent, weight); else DrawFolder(dc, key, hud, accent, weight);
             else if (key is "drive" or "drive-system")
@@ -141,7 +142,7 @@ internal static class IconPack
     }
 
     /// <summary>Logo original de una app dentro de una placa del estilo elegido.</summary>
-    public static BitmapSource Plate(ImageSource logo, bool hud, Color accent, int size, bool isla = false, bool cumbre = false)
+    public static BitmapSource Plate(ImageSource logo, bool hud, Color accent, int size, bool isla = false, bool cumbre = false, bool nexus = false)
     {
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
@@ -149,7 +150,13 @@ internal static class IconPack
             dc.PushTransform(new ScaleTransform(size / 100.0, size / 100.0));
             // el logo no se redibuja: en HUD e Isla solo se tiñe (en este equipo) con los colores del tema
             int px = Math.Clamp((int)(size * 0.6 * 2), 32, 160);
-            if (cumbre)
+            if (nexus)
+            {
+                // Cyan Nexus: placa biselada de pizarra; el logo en dos tonos (abismo cian → hielo) con canto claro
+                HudTile(dc, accent, HudFill, 1);
+                dc.DrawImage(Duotone(logo, px, Color.FromRgb(0x0E, 0x4A, 0x6A), Color.FromRgb(0xD6, 0xF1, 0xFF), 0.32, Design.NexusIce), new Rect(24, 24, 52, 52));
+            }
+            else if (cumbre)
             {
                 // cristal líquido teñido con el color propio del logo, que se ve entero y a color
                 var r = new Rect(6, 5, 88, 88);
@@ -184,6 +191,20 @@ internal static class IconPack
         rtb.Render(dv);
         rtb.Freeze();
         return rtb;
+    }
+
+    /// <summary>
+    /// Cyan Nexus: el lenguaje angular de línea fina (placas con esquinas cortadas, marcas cian en los cantos,
+    /// carpetas y unidades biseladas) sobre pizarra y obsidiana.
+    /// </summary>
+    static void NexusRender(DrawingContext dc, string key, Color accent, double weight)
+    {
+        if (key.StartsWith("folder") || key is "desktop" or "documents" or "downloads" or "pictures" or "music" or "videos")
+            DrawFolder(dc, key, true, accent, weight);
+        else if (key is "drive" or "drive-system")
+            DrawDrive(dc, key == "drive-system", true, accent, weight);
+        else
+            DrawTile(dc, key, true, accent, weight);
     }
 
     // ---- estilo Cumbre: cristal líquido con el símbolo de la app en su propio color

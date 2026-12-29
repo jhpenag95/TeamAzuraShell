@@ -285,7 +285,7 @@ internal sealed class WindowAnimations : IDisposable
     {
         var s = _app.Settings;
         if (!s.WindowAnimations || !s.ThemeActive || _running >= MaxRunning) return null;
-        bool hud = Design.IsHud(s), isla = Design.IsIsla(s), cumbre = Design.IsCumbre(s);
+        bool hud = Design.IsHud(s), isla = Design.IsIsla(s), cumbre = Design.IsCumbre(s), nexus = Design.IsNexus(s);
         var c = ThemeService.ParseColor(s.Accent);
 #if DEBUG
         // pruebas: forzar el diseño de la animación sin cambiar el tema del usuario
@@ -293,7 +293,8 @@ internal sealed class WindowAnimations : IDisposable
         if (File.Exists(force) && File.ReadAllText(force).Trim() is "azura") { hud = isla = false; c = ThemeService.ParseColor(Design.AzuraAccent); }
         if (File.Exists(force) && File.ReadAllText(force).Trim() is "isla") { hud = false; isla = true; c = ThemeService.ParseColor(Design.IslaAccent); }
         if (File.Exists(force) && File.ReadAllText(force).Trim() is "hud") { hud = true; isla = false; c = ThemeService.ParseColor(Design.HudAccent); }
-        if (File.Exists(force) && File.ReadAllText(force).Trim() is "azura" or "isla" or "hud") cumbre = false;
+        if (File.Exists(force) && File.ReadAllText(force).Trim() is "azura" or "isla" or "hud") cumbre = nexus = false;
+        if (File.Exists(force) && File.ReadAllText(force).Trim() is "nexus") { hud = isla = cumbre = false; nexus = true; c = ThemeService.ParseColor(Design.NexusAccent); }
 #endif
         var color = Color.FromArgb(c.R, c.G, c.B);
         bool dark = s.IsDarkNow();
@@ -325,7 +326,7 @@ internal sealed class WindowAnimations : IDisposable
         }
         var job = new Job
         {
-            Kind = kind, Hud = hud, Isla = isla, Cumbre = cumbre, Color = color, Dark = dark, K = k,
+            Kind = kind, Hud = hud, Isla = isla, Cumbre = cumbre, Nexus = nexus, Color = color, Dark = dark, K = k,
             IslandRect = new RectangleF(islandPx.X - x0, islandPx.Y - y0, islandPx.Width, islandPx.Height),
             X = x0, Y = y0, W = x1 - x0, H = y1 - y0,
             Win = new RectangleF(win.Left - x0, win.Top - y0, win.W, win.H),
@@ -350,7 +351,7 @@ internal sealed class WindowAnimations : IDisposable
 
     sealed class Job
     {
-        public Kind Kind; public bool Hud, Isla, Cumbre, Dark; public Color Color; public double K; public RectangleF IslandRect;
+        public Kind Kind; public bool Hud, Isla, Cumbre, Nexus, Dark; public Color Color; public double K; public RectangleF IslandRect;
         public int X, Y, W, H; public RectangleF Win; public PointF Dock; public int Duration;
         public IntPtr Target; public Action? Action; public bool Suppressing; public System.Drawing.Point Inset;
     }
@@ -597,7 +598,7 @@ internal sealed class WindowAnimations : IDisposable
             var dirty = _first ? new Rectangle(0, 0, _j.W, _j.H) : Rectangle.Union(_prev, cur);
             _g.SetClip(dirty);
             _g.Clear(Color.Transparent);
-            if (_j.Isla) DrawIsla(_g, _j, t); else if (_j.Hud) DrawHud(_g, _j, t); else DrawAzura(_g, _j, t);
+            if (_j.Nexus) DrawNexus(_g, _j, t); else if (_j.Isla) DrawIsla(_g, _j, t); else if (_j.Hud) DrawHud(_g, _j, t); else DrawAzura(_g, _j, t);
             _g.Flush(FlushIntention.Sync);
             Marshal.StructureToPtr(new Native.RECT { Left = dirty.Left, Top = dirty.Top, Right = dirty.Right, Bottom = dirty.Bottom }, _dirty, false);
             var info = new UPDATELAYEREDWINDOWINFO
@@ -664,7 +665,7 @@ internal sealed class WindowAnimations : IDisposable
             {
                 double t = Math.Min(1, sw.Elapsed.TotalMilliseconds / j.Duration);
                 g.Clear(Color.Transparent);
-                if (j.Cumbre) DrawCumbre(g, j, t); else if (j.Isla) DrawIsla(g, j, t); else if (j.Hud) DrawHud(g, j, t); else DrawAzura(g, j, t);
+                if (j.Cumbre) DrawCumbre(g, j, t); else if (j.Nexus) DrawNexus(g, j, t); else if (j.Isla) DrawIsla(g, j, t); else if (j.Hud) DrawHud(g, j, t); else DrawAzura(g, j, t);
                 g.Flush(FlushIntention.Sync);
                 UpdateLayeredWindow(hwnd, screen, ref pt, ref size, mem, ref src, 0, ref blend, 2);
                 if (!shown) { ShowWindow(hwnd, 4 /* SHOWNOACTIVATE */); shown = true; }
@@ -1014,6 +1015,82 @@ internal sealed class WindowAnimations : IDisposable
         using (var br = new LinearGradientBrush(new PointF(r.Left, r.Top), new PointF(r.Left, r.Bottom), A(Color.White, alpha * 0.55), A(Color.White, alpha * 0.12)))
         using (var pen = new Pen(br, Math.Max(1f, k)))
             g.DrawPath(pen, path);
+    }
+
+    /// <summary>
+    /// Cyan Nexus: marco biselado de línea fina en azul hielo con marcas cian en las esquinas y, al abrir, un barrido
+    /// de luz horizontal que recorre la ventana de arriba abajo. Movimiento corto y preciso, sin rebote ni halo amplio.
+    /// </summary>
+    static void DrawNexus(Graphics g, Job j, double t)
+    {
+        float k = (float)j.K;
+        var cyan = j.Color;
+        var ice = Color.FromArgb(0x7D, 0xD3, 0xFC);
+        RectangleF r; double alpha; double scan = -1;
+        switch (j.Kind)
+        {
+            case Kind.Open:
+            {
+                double e = EaseOut(t);
+                r = Scale(j.Win, Lerp(0.975, 1.0, e));
+                r.Offset(0, Lerp(10 * k, 0, e));
+                alpha = t < 0.15 ? t / 0.15 : 1 - (t - 0.15) / 0.85;
+                scan = EaseOut(Math.Min(1, t / 0.8));
+                break;
+            }
+            case Kind.Close:
+            {
+                double e = EaseIn(t);
+                r = Scale(j.Win, Lerp(1.0, 0.965, e));
+                alpha = 1 - t;
+                break;
+            }
+            case Kind.Minimize:
+            {
+                double e = MinEase(t);
+                r = Scale(j.Win, Lerp(1.0, 0.06, e), j.Dock, e);
+                alpha = t < 0.85 ? 1 : (1 - t) / 0.15;
+                break;
+            }
+            default:
+            {
+                double e = RestoreEase(t);
+                r = Scale(j.Win, Lerp(0.06, 1.0, e), j.Dock, 1 - e);
+                alpha = t < 0.7 ? 1 : (1 - t) / 0.3;
+                break;
+            }
+        }
+        float c = 12 * k * Math.Max(0.35f, r.Width / j.Win.Width);
+        using var bevel = new GraphicsPath();
+        bevel.AddPolygon(new[]
+        {
+            new PointF(r.Left + c, r.Top), new PointF(r.Right - c, r.Top), new PointF(r.Right, r.Top + c), new PointF(r.Right, r.Bottom - c),
+            new PointF(r.Right - c, r.Bottom), new PointF(r.Left + c, r.Bottom), new PointF(r.Left, r.Bottom - c), new PointF(r.Left, r.Top + c),
+        });
+        // cristal ahumado muy leve
+        using (var fill = new SolidBrush(A(Color.FromArgb(0x12, 0x22, 0x2F), 0.28 * alpha))) g.FillPath(fill, bevel);
+        // barrido de luz (solo al abrir): una línea cian que se apaga hacia los lados
+        if (scan >= 0 && scan < 1)
+        {
+            float y = r.Top + (float)(r.Height * scan);
+            using var lb = new LinearGradientBrush(new PointF(r.Left, y), new PointF(r.Right, y), Color.Transparent, Color.Transparent);
+            lb.InterpolationColors = new ColorBlend { Colors = new[] { A(cyan, 0), A(cyan, 0.55 * alpha), A(cyan, 0) }, Positions = new[] { 0f, 0.5f, 1f } };
+            g.SetClip(bevel, CombineMode.Intersect);
+            using (var p = new Pen(lb, Math.Max(1f, 1.5f * k))) g.DrawLine(p, r.Left, y, r.Right, y);
+            using (var soft = new LinearGradientBrush(new PointF(0, y - 24 * k), new PointF(0, y), A(cyan, 0), A(cyan, 0.08 * alpha)))
+                g.FillRectangle(soft, r.Left, y - 24 * k, r.Width, 24 * k);
+            g.ResetClip();
+        }
+        // canto biselado en hielo y marcas cian en las esquinas
+        using (var pen = new Pen(A(ice, 0.5 * alpha), Math.Max(1f, k))) g.DrawPath(pen, bevel);
+        float len = Math.Min(26 * k, Math.Min(r.Width, r.Height) / 4);
+        using var mark = new Pen(A(cyan, 0.95 * alpha), Math.Max(1.5f, 2 * k)) { StartCap = LineCap.Flat, EndCap = LineCap.Flat };
+        g.DrawLine(mark, r.Left, r.Top + c + len, r.Left, r.Top + c);
+        g.DrawLine(mark, r.Left, r.Top + c, r.Left + c, r.Top);
+        g.DrawLine(mark, r.Left + c, r.Top, r.Left + c + len, r.Top);
+        g.DrawLine(mark, r.Right, r.Bottom - c - len, r.Right, r.Bottom - c);
+        g.DrawLine(mark, r.Right, r.Bottom - c, r.Right - c, r.Bottom);
+        g.DrawLine(mark, r.Right - c, r.Bottom, r.Right - c - len, r.Bottom);
     }
 
     static void Brackets(Graphics g, RectangleF r, Color c, double a, float k, float len)

@@ -571,6 +571,7 @@ internal sealed class DockIcons : Window
     readonly TaskTracker _tracker;
     bool Hud => Design.IsHud(_c.Settings);
     bool Mac => Design.IsCumbre(_c.Settings);
+    bool Nexus => Design.IsNexus(_c.Settings);
     /// <summary>En Cumbre el reloj, la bandeja y el estado van en la barra de menú (si está activa), como en Mac.</summary>
     bool ShowSystem => _c.Settings.DockShowSystem && !(Mac && _c.Settings.TopBarEnabled);
     readonly StackPanel _row = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom };
@@ -727,6 +728,7 @@ internal sealed class DockIcons : Window
         var g = it.Group;
         dot.Opacity = g == null ? 0 : g.AllMinimized ? (Mac ? 0.45 : 0.3) : Mac || g.HasForeground ? 1 : 0.55;
         if (Hud && dot is Rectangle r) r.Width = g?.HasForeground == true ? 16 : 7;
+        if (Nexus && dot is Rectangle n) n.Width = g?.HasForeground == true ? 18 : 6;
     }
 
     int _rebuilds;
@@ -814,7 +816,7 @@ internal sealed class DockIcons : Window
                 ? new Image { Source = img, Stretch = Stretch.Uniform }
                 : it.Kind == Kind.Start
                     // Inicio: ícono «Apps» de Mac en Cumbre, el logo de Azura en Azura y el del paquete del tema en los demás
-                    ? new Image { Source = Mac ? AppsIcon() : Hud || Design.IsIsla(_c.Settings) ? ThemeIcons.Get("\uF0E2", IconState.Normal) : new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/azura.png")) }
+                    ? new Image { Source = Mac ? AppsIcon() : Hud || Nexus || Design.IsIsla(_c.Settings) ? ThemeIcons.Get("\uF0E2", IconState.Normal) : new System.Windows.Media.Imaging.BitmapImage(new Uri("pack://application:,,,/Assets/azura.png")) }
                     : it.Kind == Kind.Tray
                         ? Glyph("\uE70E", size * 0.42)   // flecha hacia arriba: mostrar bandeja
                         : Glyph("\uE71D", size * 0.5);
@@ -822,12 +824,17 @@ internal sealed class DockIcons : Window
             if (it.Kind == Kind.Tray)
             {
                 var tb = new Border { Child = icon, Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xFF, 0xFF)), CornerRadius = new CornerRadius(size * 0.22) };
-                if (Hud) { tb.BorderThickness = new Thickness(1); tb.SetResourceReference(Border.BorderBrushProperty, "CardBorder"); tb.Background = new SolidColorBrush(Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF)); }
+                if (Hud || Nexus) { tb.BorderThickness = new Thickness(1); tb.SetResourceReference(Border.BorderBrushProperty, "CardBorder"); tb.Background = new SolidColorBrush(Color.FromArgb(0x12, 0xFF, 0xFF, 0xFF)); }
+                if (Nexus) tb.CornerRadius = new CornerRadius(3);
                 icon = tb;
             }
 
-            // indicador de app abierta: punto (Azura) o píldora de Windows 11 en azul → violeta (Neo Fluent)
-            Shape dot = Hud
+            // indicador de app abierta: punto (Azura), píldora de Windows 11 en azul → violeta (Neo Fluent) o
+            // segmento recto cian de 2 px (Cyan Nexus), más largo en la app activa
+            Shape dot = Nexus
+                ? new Rectangle { Width = 6, Height = 2, Margin = new Thickness(0, 4, 0, 1), HorizontalAlignment = HorizontalAlignment.Center, SnapsToDevicePixels = true,
+                                  Fill = new SolidColorBrush(Design.AccentColor(_c.Settings)) }
+                : Hud
                 ? new Rectangle { Width = it.Group?.HasForeground == true ? 16 : 7, Height = 3, RadiusX = 1.5, RadiusY = 1.5, Margin = new Thickness(0, 3, 0, 1), HorizontalAlignment = HorizontalAlignment.Center,
                                   Fill = new LinearGradientBrush(Design.AccentColor(_c.Settings), Design.NeoViolet, 0) }
                 : Mac
@@ -904,6 +911,15 @@ internal sealed class DockIcons : Window
                 b.BorderBrush = new SolidColorBrush(Color.FromArgb(0xAA, 255, 255, 255));
                 b.BorderThickness = new Thickness(1);
                 break;
+            case UiDesign.Nexus:
+                // Cyan Nexus: placa recta de pizarra con borde cian y número en hielo
+                b.CornerRadius = new CornerRadius(2);
+                b.Background = new SolidColorBrush(Color.FromRgb(0x10, 0x1E, 0x2A));
+                b.BorderBrush = new SolidColorBrush(accent);
+                b.BorderThickness = new Thickness(1);
+                t.Foreground = new SolidColorBrush(Design.NexusIce);
+                b.Effect = null;
+                break;
             case UiDesign.Isla:
                 b.CornerRadius = new CornerRadius(h / 2);
                 b.Background = new SolidColorBrush(accent);
@@ -947,7 +963,7 @@ internal sealed class DockIcons : Window
     {
         if (it.Holder?.RenderTransform is not TranslateTransform tr) return;
         var s = _c.Settings;
-        double hgt = _c.IconSize * (Design.IsIsla(s) ? 0.28 : Hud ? 0.18 : 0.4); // Neo Fluent: salto corto, como Windows 11
+        double hgt = _c.IconSize * (Design.IsIsla(s) ? 0.28 : Hud ? 0.18 : Nexus ? 0.12 : 0.4); // Neo Fluent: salto corto, como Windows 11; Nexus: más corto aún
         var bounce = new DoubleAnimationUsingKeyFrames { Duration = TimeSpan.FromSeconds(1.5) };
         foreach (var t0 in new[] { 0.0, 0.75 })
         {
@@ -957,8 +973,8 @@ internal sealed class DockIcons : Window
         tr.BeginAnimation(TranslateTransform.YProperty, bounce);
         if (Design.IsCumbre(s) || Design.IsIsla(s)) return;
         // Azura: además, un pulso de brillo; Neo Fluent: una luz ambiental violeta suave
-        it.Holder.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Hud ? Design.NeoViolet : Design.AccentColor(s), BlurRadius = 0, ShadowDepth = 0, Opacity = Hud ? 0.6 : 0.9 };
-        var glow = new DoubleAnimation(0, Hud ? 16 : 22, TimeSpan.FromSeconds(0.6)) { AutoReverse = true, RepeatBehavior = new RepeatBehavior(2) };
+        it.Holder.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Hud ? Design.NeoViolet : Design.AccentColor(s), BlurRadius = 0, ShadowDepth = 0, Opacity = Hud ? 0.6 : Nexus ? 0.45 : 0.9 };
+        var glow = new DoubleAnimation(0, Hud ? 16 : Nexus ? 10 : 22, TimeSpan.FromSeconds(0.6)) { AutoReverse = true, RepeatBehavior = new RepeatBehavior(2) };
         glow.Completed += (_, _) => it.Holder.Effect = null;
         it.Holder.Effect.BeginAnimation(System.Windows.Media.Effects.DropShadowEffect.BlurRadiusProperty, glow);
     }
