@@ -281,6 +281,10 @@ internal sealed class DockController : IDisposable
         if (Running) { Shell.HideTaskbar(); WatchTaskbar(); } // el Explorador se reinició: nuevo proceso que vigilar
     });
 
+#if DEBUG
+    public void TestClick(string name) => _icons?.TestClick(name);
+    public string TestState() => _icons?.TestState() ?? "";
+#endif
     public void SavePins() => S.Save();
     public Settings Settings => S;
 
@@ -545,7 +549,8 @@ internal sealed class DockIcons : Window
     /// <summary>Último clic en cada ícono (y si fue para abrir la app), para no minimizar por un clic de más.</summary>
     int _menus;
     public bool MenuOpen => _menus > 0;
-    readonly Dictionary<string, (DateTime At, bool Launch)> _clicked = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Apps fijadas que se abrieron desde el dock y aún no tienen ventana.</summary>
+    readonly Dictionary<string, DateTime> _launched = new(StringComparer.OrdinalIgnoreCase);
     static string ClickKey(Item it) => it.Pin?.Target ?? it.Group?.LaunchTarget ?? it.Name;
 
     sealed class Item
@@ -786,7 +791,8 @@ internal sealed class DockIcons : Window
                                         Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Design.AccentColor(_c.Settings), BlurRadius = 8, ShadowDepth = 0, Opacity = 1 } };
             if (Design.IsIsla(_c.Settings)) dot.SetResourceReference(Shape.FillProperty, "Accent");
             bool running = it.Group != null;
-            dot.Opacity = running ? (Mac ? 1 : it.Group!.HasForeground ? 1 : 0.55) : 0;
+            // abierta (punto), al frente (punto pleno; en Neo Fluent, píldora larga), todo minimizado (punto tenue)
+            dot.Opacity = !running ? 0 : it.Group!.AllMinimized ? (Mac ? 0.45 : 0.3) : Mac || it.Group.HasForeground ? 1 : 0.55;
             it.Dot = dot;
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = Mac ? new Thickness(2.5, 0, 2.5, 0) : new Thickness(4, 0, 4, 0) };
             icon.Width = icon.Height = it.Kind == Kind.Tray ? size * 0.62 : size;
@@ -1218,27 +1224,67 @@ internal sealed class DockIcons : Window
                 bool onClock = src != null && IsDescendant(src, _clockText);
                 if (onClock) NotifyPanel.Toggle(below: false); else QuickPanel.Toggle(below: false);
                 break;
-            case Kind.Pinned when it.Group == null:
-                _clicked[ClickKey(it)] = (DateTime.Now, true);
-                Shell.Launch(it.Pin!.Target);
-                Launching(it);
+            case Kind.Pinned or Kind.Running:
+                AppClick(it);
                 break;
-            default:
-                if (it.Group == null) return;
-                var wins = it.Group.Windows;
-                var fg = Native.GetForegroundWindow();
-                int idx = wins.FindIndex(w => w.Handle == fg);
-                // clic en la app que ya está al frente: se minimiza (como la barra de tareas). Pero no si es un
-                // segundo clic seguido (< 1,5 s) ni mientras carga la app recién abierta desde el dock (10 s): así
-                // la ventana no desaparece cuando se vuelve a pulsar porque aún no se ve.
-                var key = ClickKey(it);
-                var now = DateTime.Now;
-                bool guard = _clicked.TryGetValue(key, out var last) &&
-                             (now - last.At < TimeSpan.FromSeconds(1.5) || (last.Launch && now - last.At < TimeSpan.FromSeconds(10)));
-                _clicked[key] = (now, guard && last.Launch);
-                if (wins.Count == 1 && idx == 0) { if (!guard) Shell.Minimize(fg); }
-                else Shell.Activate(idx >= 0 ? wins[(idx + 1) % wins.Count].Handle : wins[0].Handle);
-                break;
+        }
+    }
+
+    /// <summary>
+    /// Clic en una app. Se decide con el estado REAL de sus ventanas en este instante (se vuelven a leer, no se usa
+    /// lo que el dock dibujó hace un momento), y se actúa sobre las ventanas de Windows:
+    ///  · cerrada → se abre (y no se vuelve a abrir mientras carga);
+    ///  · abierta pero detrás de otra o sin el foco → su ventana más reciente pasa al frente;
+    ///  · todas minimizadas → se restaura la más reciente;
+    ///  · al frente con una sola ventana a la vista → se minimiza;
+    ///  · al frente con varias ventanas → cada clic pasa a la siguiente (también las minimizadas); minimizarlas
+    ///    todas está en el menú del ícono.
+    /// </summary>
+#if DEBUG
+    Item? TestFind(string name) => _items.FirstOrDefault(i => i.Kind is Kind.Pinned or Kind.Running &&
+        ((i.Group?.ExePath ?? i.Pin?.Target ?? "").Contains(name, StringComparison.OrdinalIgnoreCase) || i.Name.Contains(name, StringComparison.OrdinalIgnoreCase)));
+    public void TestClick(string name) { if (TestFind(name) is { } it) AppClick(it); }
+    public string TestState() => string.Join("\n", _items.Where(i => i.Kind is Kind.Pinned or Kind.Running).Select(i =>
+        $"{i.Name}|{(i.Group == null ? "cerrada" : string.Join(",", i.Group.Windows.Select(w => $"{w.Handle.ToInt64():x}{(w.Minimized ? "m" : "")}")))}|fg={i.Group?.HasForeground}|punto={i.Dot?.Opacity:0.##}"));
+#endif
+
+    void AppClick(Item it)
+    {
+        var key = ClickKey(it);
+        var now = DateTime.Now;
+        _tracker.Refresh(deferNotify: true);
+        var g = it.Pin != null ? _tracker.Groups.FirstOrDefault(it.Pin.Matches)
+                               : it.Group != null ? _tracker.Find(it.Group.Key) : null;
+        if (g == null || g.Windows.Count == 0)
+        {
+            if (it.Pin == null) return; // app sin fijar que ya se cerró: el ícono se va con la reconstrucción
+            // recién lanzada y aún sin ventana: no se abre otra copia; solo se repite el salto
+            if (_launched.TryGetValue(key, out var at) && now - at < TimeSpan.FromSeconds(8)) { Launching(it); return; }
+            _launched[key] = now;
+            Shell.Launch(it.Pin.Target);
+            Launching(it);
+            return;
+        }
+        _launched.Remove(key);
+
+        var wins = g.Windows; // en orden de pila de Windows: la primera es la más reciente
+        var fg = TaskTracker.RootOwner(Native.GetForegroundWindow());
+        int idx = wins.FindIndex(w => w.Handle == fg);
+        // una orden anterior sobre esta app todavía se está animando (restaurar o minimizar): este clic no la duplica
+        if (wins.Any(w => WindowAnimations.Current?.Busy(w.Handle) == true)) return;
+
+        if (idx >= 0 && !wins[idx].Minimized)
+        {
+            // al frente. Un clic justo después de que la app pasara al frente (doble clic, o la app terminó de
+            // abrirse bajo el puntero) no la esconde: el usuario aún no la vio.
+            if (now - _tracker.ForegroundSince < TimeSpan.FromMilliseconds(450)) return;
+            if (wins.Count == 1) Shell.Minimize(wins[0].Handle);
+            else Shell.Activate(wins[^1].Handle); // la del fondo de la pila: recorre todas sin repetir
+        }
+        else
+        {
+            var visible = wins.FirstOrDefault(w => !w.Minimized);
+            Shell.Activate((visible ?? wins[0]).Handle);
         }
     }
 
@@ -1267,14 +1313,17 @@ internal sealed class DockIcons : Window
             return mi;
         }
 
-        if (it.Group != null)
+        // ventanas reales en este momento (no las de la última vez que se dibujó el dock)
+        _tracker.Refresh(deferNotify: true);
+        var grp = it.Pin != null ? _tracker.Groups.FirstOrDefault(it.Pin.Matches) : it.Group != null ? _tracker.Find(it.Group.Key) : null;
+        if (grp != null)
         {
-            foreach (var w in it.Group.Windows)
+            foreach (var w in grp.Windows)
             {
                 var title = w.Title.Length > 60 ? w.Title[..57] + "…" : w.Title;
                 m.Items.Add(Mi(title, () => Shell.Activate(w.Handle)));
             }
-            var open = it.Group.Windows.Where(w => !Native.IsIconic(w.Handle)).Select(w => w.Handle).ToList();
+            var open = grp.Windows.Where(w => !w.Minimized).Select(w => w.Handle).ToList();
             if (open.Count > 0)
                 m.Items.Add(Mi(open.Count > 1 ? "Minimizar todas" : "Minimizar", () => { foreach (var h in open) Shell.Minimize(h); }, "\uE921"));
             m.Items.Add(new Separator());

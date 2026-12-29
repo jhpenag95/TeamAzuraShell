@@ -261,6 +261,8 @@ public partial class App : System.Windows.Application
 #if DEBUG
             else if (which.StartsWith("ventana-min:")) Core.Shell.Minimize((IntPtr)long.Parse(which["ventana-min:".Length..]));
             else if (which.StartsWith("ventana-act:")) Core.Shell.Activate((IntPtr)long.Parse(which["ventana-act:".Length..]));
+            else if (which.StartsWith("dock-clic:")) Dock?.TestClick(which["dock-clic:".Length..]);
+            else if (which == "dock-estado") System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "azura_dock_estado.txt"), Dock?.TestState() ?? "sin dock");
             else if (which == "isla-alerta") Core.IslandHub.Post(new Core.Activity { Kind = Core.ActivityKind.Alert, Glyph = "\uE7BA", Title = "Alerta de prueba", Detail = "Tiene prioridad sobre los demás avisos", Tint = System.Windows.Media.Color.FromRgb(0xFF, 0x45, 0x3A) });
             else if (which == "isla-estado") System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "azura_isla_estado.txt"), _island?.TestState() ?? "sin isla");
             else if (which.StartsWith("isla-piel:")) _island?.TestSkin(Enum.Parse<Core.UiDesign>(which["isla-piel:".Length..]));

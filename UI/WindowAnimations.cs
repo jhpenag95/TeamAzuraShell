@@ -136,6 +136,10 @@ internal sealed class WindowAnimations : IDisposable
         if (Native.GetWindowRect(h, out var w)) _inset[h] = new System.Drawing.Point(visible.Left - w.Left, visible.Top - w.Top);
     }
 
+    /// <summary>Hay una orden de Azura (minimizar o restaurar) animándose sobre esa ventana.</summary>
+    public bool Busy(IntPtr h) => _inFlight.Contains(h);
+    readonly HashSet<IntPtr> _inFlight = new();
+
     bool CanPlay() { var s = _app.Settings; return s.WindowAnimations && s.ThemeActive && _running < MaxRunning; }
 
     /// <summary>Dónde quedará la ventana al restaurarla: maximizada (área de trabajo) o su último rectángulo.</summary>
@@ -237,7 +241,7 @@ internal sealed class WindowAnimations : IDisposable
         job.Target = target;
         job.Action = action;
         if (_inset.TryGetValue(target, out var ins)) job.Inset = ins;
-        if (action != null) _own[target] = _own.GetValueOrDefault(target) + 1;
+        if (action != null) { _own[target] = _own.GetValueOrDefault(target) + 1; _inFlight.Add(target); }
         _running++;
         var host = new ThumbHost(job.X, job.Y, job.W, job.H);
         var deco = job.Cumbre ? null : new Overlay();
@@ -257,9 +261,17 @@ internal sealed class WindowAnimations : IDisposable
                 {
                     try { host.DestroyHandle(); deco?.DestroyHandle(); } catch { }
                     _running--;
-                    if (restored) focus?.Invoke();
+                    _inFlight.Remove(target);
+                    if (focus != null)
+                    {
+                        // si la animación no llegó a dar la orden (falló a medias), la ventana no puede quedarse
+                        // minimizada: se restaura directamente
+                        if (!restored && Native.IsIconic(target)) ShowWindow(target, 9 /* SW_RESTORE */);
+                        focus();
+                    }
                     // los avisos de Windows de esta orden llegan algo después: hasta entonces no se reanima
                     await Task.Delay(400);
+                    if (kind == Kind.Minimize && action != null) Shell.EnsureMinimized(target);
                     if (action != null && _own.TryGetValue(target, out var n)) { if (n <= 1) _own.Remove(target); else _own[target] = n - 1; }
                     if (!Native.IsIconic(target) && Bounds(target) is { } rb) Remember(target, rb);
                 });

@@ -370,7 +370,17 @@ Los archivos se generan con `Azura\_build\cursors.py` (formas en `cursor_premium
 
 ## Minimizar, restaurar y maximizar
 
-- **Clic en un ícono del dock**: abre la app o la trae al frente; si ya está al frente, la minimiza. Un segundo clic seguido (menos de 1,5 s), o los clics durante los 10 s que tarda en cargar una app recién abierta desde el dock, no la minimizan: así no desaparece al pulsar otra vez mientras carga. Con varias ventanas, cada clic pasa a la siguiente. También: clic derecho en el ícono → «Minimizar».
+- **Clic en un ícono del dock** (se decide con el estado real de las ventanas en ese instante, que se vuelve a leer en cada clic):
+  - **cerrada** → se abre; los clics mientras carga no abren otra copia (solo repiten el salto, hasta 8 s);
+  - **abierta detrás de otra ventana o sin el foco** → su ventana más reciente pasa al frente con el foco (si tiene un cuadro de diálogo abierto, el foco va a ese cuadro);
+  - **minimizada** → se restaura la más reciente, con la animación del tema;
+  - **al frente** → se minimiza; un clic en el medio segundo siguiente a que pasara al frente (doble clic) no la esconde;
+  - **al frente con varias ventanas** → cada clic pasa a la siguiente (también a las minimizadas) sin repetir; clic derecho → «Minimizar todas» o elegir una por su título;
+  - mientras una orden se anima (restaurar o minimizar), otro clic sobre esa app no la duplica.
+- **Indicadores**: punto bajo cada app abierta; la app al frente, con el punto pleno (Neo Fluent: píldora larga); con todas sus ventanas minimizadas, punto tenue. Se actualizan con los avisos de Windows (unos 60 ms).
+- **Ventanas reales**: el dock sigue cada ventana por su identificador. Si una app cambia una ventana por otra (pantalla de carga → ventana principal), el ícono pasa a la nueva; antes podía seguir apuntando a la ya cerrada y el clic no hacía nada.
+- **Traer al frente** respeta las reglas de Windows: el clic en el dock es la última entrada del usuario, así que basta pedirlo; si Windows lo niega, se reintenta con un toque de Alt y, por último, compartiendo la entrada con la ventana actual. **Minimizar** se comprueba: si la app no obedece la orden (colgada, o abierta como administrador, cuando Windows bloquea el mensaje), se minimiza directamente.
+- **Limitación**: con apps abiertas como administrador, Windows puede bloquear algunas órdenes de un programa sin permisos de administrador (como Azura). No se pudo probar aquí porque abrir una app como administrador pide confirmación de UAC.
 
 - **Minimizar**: la ventana real (no una silueta) viaja a su propio ícono del dock. Es una miniatura viva de DWM: el
   compositor de Windows escala en la GPU la superficie original de la ventana (sin capturas ni pérdida de resolución),

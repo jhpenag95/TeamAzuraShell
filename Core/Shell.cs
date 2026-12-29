@@ -172,26 +172,64 @@ internal static class Shell
     [DllImport("user32.dll")] static extern bool PostMessage(IntPtr h, uint msg, IntPtr wp, IntPtr lp);
     [DllImport("user32.dll")] static extern void keybd_event(byte vk, byte scan, uint flags, UIntPtr extra);
 
+    [DllImport("user32.dll")] static extern bool BringWindowToTop(IntPtr h);
+    [DllImport("user32.dll")] static extern bool AttachThreadInput(uint a, uint b, bool attach);
+    [DllImport("kernel32.dll")] static extern uint GetCurrentThreadId();
+    [DllImport("user32.dll")] static extern IntPtr GetLastActivePopup(IntPtr h);
+
+    /// <summary>Restaura (si está minimizada) y trae al frente con el foco una ventana real.</summary>
     public static void Activate(IntPtr h)
     {
+        if (!Native.IsWindow(h)) return;
         // minimizada: sale de su ícono con la animación del tema y se trae al frente al terminar
         if (Native.IsIconic(h) && UI.WindowAnimations.Current?.Restore(h, () => Focus(h)) == true) return;
         if (Native.IsIconic(h)) ShowWindow(h, 9 /* SW_RESTORE */);
         Focus(h);
     }
 
+    /// <summary>
+    /// Trae la ventana al frente respetando las reglas de Windows: el clic en el dock es la última entrada del
+    /// usuario y pertenece a Azura, así que SetForegroundWindow suele bastar. Si Windows lo niega (bloqueo de primer
+    /// plano), se prueba con un toque de Alt y, como último recurso, compartiendo la cola de entrada con la ventana
+    /// actual. Si la app tiene un cuadro de diálogo abierto, el foco va a ese cuadro (como la barra de tareas).
+    /// </summary>
     static void Focus(IntPtr h)
     {
-        // un "toque" de Alt libera el bloqueo de Windows que impide traer ventanas al frente
+        if (!Native.IsWindow(h)) return;
+        var popup = GetLastActivePopup(h);
+        var target = popup != IntPtr.Zero && Native.IsWindowVisible(popup) ? popup : h;
+        bool Done() => TaskTracker.RootOwner(Native.GetForegroundWindow()) == TaskTracker.RootOwner(h);
+        if (Done()) return;
+        if (SetForegroundWindow(target) && Done()) return;
+        // toque de Alt: Windows lo cuenta como entrada y levanta el bloqueo
         keybd_event(0x12, 0, 0, UIntPtr.Zero);
         keybd_event(0x12, 0, 2, UIntPtr.Zero);
-        SetForegroundWindow(h);
-        SwitchToThisWindow(h, true);
+        if (SetForegroundWindow(target) && Done()) return;
+        var fgThread = Native.GetWindowThreadProcessId(Native.GetForegroundWindow(), out _);
+        uint me = GetCurrentThreadId();
+        bool attached = fgThread != 0 && fgThread != me && AttachThreadInput(me, fgThread, true);
+        try { BringWindowToTop(target); SetForegroundWindow(target); }
+        finally { if (attached) AttachThreadInput(me, fgThread, false); }
+        if (!Done()) SwitchToThisWindow(target, true);
     }
 
+    /// <summary>Minimiza una ventana real (con la animación del tema si se puede) y comprueba que se minimizó.</summary>
     public static void Minimize(IntPtr h)
     {
-        if (UI.WindowAnimations.Current?.Minimize(h) != true) ShowWindow(h, 6 /* SW_MINIMIZE */);
+        if (!Native.IsWindow(h) || Native.IsIconic(h)) return;
+        if (UI.WindowAnimations.Current?.Minimize(h) == true) return; // la animación comprueba el resultado al terminar
+        ShowWindow(h, 6 /* SW_MINIMIZE */);
+    }
+
+    /// <summary>
+    /// La animación pide minimizar con el mismo mensaje que el botón de la ventana, para que la app lo gestione.
+    /// Si la app no obedece (está colgada, o corre como administrador y Windows bloquea el mensaje), se minimiza
+    /// directamente: nunca queda la animación hecha y la ventana sin minimizar.
+    /// </summary>
+    public static void EnsureMinimized(IntPtr h)
+    {
+        if (!Native.IsWindow(h) || Native.IsIconic(h)) return;
+        ShowWindow(h, 6 /* SW_MINIMIZE */);
     }
     public static void Close(IntPtr h) => PostMessage(h, 0x0010 /* WM_CLOSE */, IntPtr.Zero, IntPtr.Zero);
 
