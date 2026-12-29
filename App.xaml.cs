@@ -218,6 +218,16 @@ public partial class App : System.Windows.Application
             Shutdown();
             return;
         }
+#if DEBUG
+        if (e.Args.Length >= 2 && e.Args[0] == "--prueba-persistencia")
+        {
+            // persistencia del tema en una carpeta temporal: no toca settings.json ni aplica nada a Windows
+            base.OnStartup(e);
+            File.WriteAllText(e.Args[1], Core.PersistenceTest.Run());
+            Shutdown();
+            return;
+        }
+#endif
         if (e.Args.Length >= 2 && e.Args[0] == "--muestra-iconos")
         {
             System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
@@ -363,7 +373,7 @@ public partial class App : System.Windows.Application
 
         base.OnStartup(e);
         Settings = Settings.Load();
-        Core.Boot.Mark("ajustes");
+        Core.Boot.Mark($"ajustes ({Settings.LoadedFrom}): " + (Settings.ThemeActive ? $"tema {ThemeProfiles.Get(Settings.Design).Name}, {(Settings.IsDarkNow() ? "oscuro" : "claro")}" : "sin tema"));
         try { Assets.Extract(); } catch (Exception ex) { Log(ex); }
         Core.Boot.Mark("recursos");
 
@@ -430,6 +440,10 @@ public partial class App : System.Windows.Application
             Later(CreateTray, "ícono de bandeja");
             Later(ApplyWidgets, "widgets");
             Later(ApplyExplorer, "Explorador");
+            // inicio automático: Windows termina de cargar su propio tema después de que Azura arranca y puede
+            // volver a poner valores viejos; la guardia comprueba y corrige durante el primer minuto
+            if (e.Args.Contains("--bandeja")) StartBootGuard();
+            else Later(() => SyncWindowsThemeSoon(), "tema de Windows");
             Later(() =>
             {
                 // íconos del Explorador: incluye carpetas nuevas del escritorio desde la última vez
@@ -456,6 +470,9 @@ public partial class App : System.Windows.Application
     {
         bool sys = ThemeService.SystemIsDark();
         if (_lastDark == null || sys == _lastDark) return;
+        // al iniciar sesión es Windows quien cambia el modo (vuelve a cargar su tema guardado), no el usuario:
+        // se mantiene el del tema de Azura en lugar de adoptarlo y guardarlo
+        if (Settings.ThemeActive && InBootGuard) { EnforceTheme("cambio de modo de Windows al iniciar"); return; }
         if (Settings.ThemeActive)
         {
             if (Settings.Mode == Core.ThemeMode.Automatico) { Settings.ModeOverride = null; Settings.ModeOverride = (sys, Settings.IsDarkNow()); }
@@ -476,6 +493,89 @@ public partial class App : System.Windows.Application
         if (Settings.ThemeWallpaper) Wallpapers.Apply(Settings, dark, modeChanged: changed);
         SetUiTheme(dark);
         if (Effects.Running) Effects.ApplyToAll();
+        SyncWindowsThemeSoon();
+    }
+
+    // ---------------------------------------------------------------- persistencia del tema en Windows
+    readonly DispatcherTimer _themeFileSync = new() { Interval = TimeSpan.FromSeconds(4) };
+    DateTime _guardUntil;
+    bool InBootGuard => DateTime.Now < _guardUntil;
+
+    /// <summary>
+    /// Copia al tema guardado de Windows (Custom.theme) los cursores, fondo, color y modo actuales, unos segundos
+    /// después del último cambio (el fondo se pone en segundo plano). Así, al reiniciar o apagar, Windows vuelve a
+    /// cargar el tema de Azura y no el anterior.
+    /// </summary>
+    internal void SyncWindowsThemeSoon()
+    {
+        HookThemeFileSync();
+        _themeFileSync.Stop();
+        _themeFileSync.Start();
+    }
+
+    bool _themeFileHooked;
+    void HookThemeFileSync()
+    {
+        if (_themeFileHooked) return;
+        _themeFileHooked = true;
+        _themeFileSync.Tick += (_, _) =>
+        {
+            _themeFileSync.Stop();
+            Task.Run(() =>
+            {
+                int n = Core.WindowsThemeFile.Sync();
+                if (n > 0) Core.Boot.Note($"tema de Windows actualizado ({n} valores)");
+            });
+        };
+    }
+
+    /// <summary>
+    /// Guardia del inicio automático: durante el primer minuto tras iniciar sesión comprueba varias veces que modo,
+    /// cursores, fondo, transparencia y color sigan siendo los del tema guardado y corrige lo que Windows haya cambiado.
+    /// Solo lee el registro: si todo está en su sitio no escribe nada ni avisa a ninguna ventana.
+    /// </summary>
+    void StartBootGuard()
+    {
+        _guardUntil = DateTime.Now.AddSeconds(75);
+        foreach (int sec in new[] { 2, 8, 20, 45, 70 })
+        {
+            var t = new DispatcherTimer { Interval = TimeSpan.FromSeconds(sec) };
+            t.Tick += (_, _) => { t.Stop(); EnforceTheme($"+{sec} s"); };
+            t.Start();
+        }
+    }
+
+    /// <summary>Vuelve a poner lo que no coincida con el tema guardado. Devuelve qué tuvo que corregir.</summary>
+    internal List<string> EnforceTheme(string when)
+    {
+        var fixes = new List<string>();
+        var s = Settings;
+        try
+        {
+            if (s.ThemeActive && !ApplyingTheme)
+            {
+                bool dark = s.IsDarkNow();
+                if (ThemeService.SetDarkMode(dark)) fixes.Add("modo");
+                if (s.ThemeCursors && ThemeService.ApplyCursorsFor(s, dark)) fixes.Add("cursores");
+                if (s.ThemeWallpaper && s.WallpaperKind == WallpaperKind.Imagen)
+                {
+                    var wp = dark ? s.WallpaperDark : s.WallpaperLight;
+                    if (wp != null && File.Exists(wp) && !string.Equals(wp, ThemeService.CurrentWallpaper(), StringComparison.OrdinalIgnoreCase))
+                    {
+                        ThemeService.SetWallpaper(wp);
+                        fixes.Add("fondo");
+                    }
+                }
+                if (ThemeService.SetSystemTransparency(s.SystemTransparency)) fixes.Add("transparencia");
+                if (ThemeService.SetAccent(ThemeService.ParseColor(s.Accent), s.AccentOnTitleBars)) fixes.Add("color de énfasis");
+                if (_lastDark != dark) { _lastDark = dark; SetUiTheme(dark); fixes.Add("interfaz de Azura"); }
+            }
+            int n = Core.WindowsThemeFile.Sync();
+            if (n > 0) fixes.Add($"tema guardado de Windows ({n} valores)");
+        }
+        catch (Exception ex) { Log(ex); }
+        Core.Boot.Note($"guardia {when}: " + (fixes.Count == 0 ? "todo como en el tema guardado" : "se corrigió " + string.Join(", ", fixes)));
+        return fixes;
     }
 
     /// <summary>
@@ -525,6 +625,7 @@ public partial class App : System.Windows.Application
         s.Save();
         _lastDark = null;
         ApplyMode(force: true);
+        SyncWindowsThemeSoon(); // el tema guardado de Windows también vuelve a lo restaurado
         if (hadExplorerIcons) try { Core.ExplorerIcons.Refresh(); } catch { }
 
         var msg = hadCopy ? "Windows quedó como estaba antes de Azura." : "Windows quedó con sus valores de fábrica (modo claro, énfasis azul, fondo y cursores de Windows).";
@@ -827,6 +928,10 @@ public partial class App : System.Windows.Application
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         _sessionEnding = true;
+        // al apagar, reiniciar o cerrar sesión: el último estado queda en disco y en el tema guardado de Windows,
+        // que es lo que Windows vuelve a cargar en el próximo inicio
+        try { Settings?.Save(); } catch (Exception ex) { Log(ex); }
+        try { Core.WindowsThemeFile.Sync(); } catch { }
         base.OnSessionEnding(e);
     }
 

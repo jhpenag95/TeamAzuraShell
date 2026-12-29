@@ -214,38 +214,103 @@ public class Settings
     public AzuraFeatures? BeforeWindows { get; set; }
 
     // ---------------------------------------------------------------- persistencia
-    public static string Dir => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AzuraShell");
+    public static string Dir => DirOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AzuraShell");
+    /// <summary>Solo para las pruebas de persistencia (Debug): una carpeta temporal en lugar de la real.</summary>
+    internal static string? DirOverride;
     static string FilePath => Path.Combine(Dir, "settings.json");
     static readonly JsonSerializerOptions Opts = new() { WriteIndented = true, NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals };
 
+    static string BackupPath => Path.Combine(Dir, "settings.bak.json");
+
+    /// <summary>Cómo se cargó la configuración en este arranque (para el registro de arranque).</summary>
+    public static string LoadedFrom { get; private set; } = "";
+
+    /// <summary>
+    /// Lee la configuración. Si el archivo falta, está vacío o dañado (p. ej. un corte de luz justo al guardar),
+    /// se usa la última copia buena (settings.bak.json) en lugar de los valores por defecto: así el tema elegido
+    /// no se pierde ni se sobrescribe con el predeterminado. El archivo dañado se conserva aparte para revisarlo.
+    /// </summary>
     public static Settings Load()
     {
-        try
+        if (TryRead(FilePath) is { } s) { LoadedFrom = "settings.json"; return Validate(s); }
+        bool broken = File.Exists(FilePath);
+        if (broken) try { File.Copy(FilePath, Path.Combine(Dir, $"settings.danado-{DateTime.Now:yyyyMMdd-HHmmss}.json"), true); } catch { }
+        if (TryRead(BackupPath) is { } b)
         {
-            if (File.Exists(FilePath))
-            {
-                var s = JsonSerializer.Deserialize<Settings>(File.ReadAllText(FilePath), Opts) ?? new Settings();
-                // el antiguo «HUD futurista» (cian) es hoy Neo Fluent (azul eléctrico)
-                const string oldCyan = "#22D3EE";
-                if (string.Equals(s.AccentHud, oldCyan, StringComparison.OrdinalIgnoreCase)) s.AccentHud = null;
-                if (s.Design == UiDesign.Hud && string.Equals(s.Accent, oldCyan, StringComparison.OrdinalIgnoreCase)) s.Accent = AzuraShell.Core.Design.HudAccent;
-                // el primer Neo Mecha usaba el cian como principal; hoy el principal es el rojo energético
-                const string oldMecha = "#55C7E8";
-                if (string.Equals(s.AccentMecha, oldMecha, StringComparison.OrdinalIgnoreCase)) s.AccentMecha = null;
-                if (s.Design == UiDesign.Mecha && string.Equals(s.Accent, oldMecha, StringComparison.OrdinalIgnoreCase)) s.Accent = AzuraShell.Core.Design.MechaAccent;
-                return s;
-            }
+            LoadedFrom = broken ? "copia de respaldo (settings.json dañado)" : "copia de respaldo (faltaba settings.json)";
+            App.Log(new InvalidDataException("settings.json " + (broken ? "dañado" : "ausente") + ": se recuperó la copia de respaldo"));
+            var v = Validate(b);
+            try { v.Save(); } catch { }
+            return v;
         }
-        catch { /* archivo dañado: se usan los valores por defecto */ }
+        LoadedFrom = broken ? "valores por defecto (settings.json dañado y sin copia)" : "valores por defecto (primer inicio)";
         return new Settings();
     }
 
+    static Settings? TryRead(string path)
+    {
+        try
+        {
+            if (!File.Exists(path)) return null;
+            var text = File.ReadAllText(path);
+            if (string.IsNullOrWhiteSpace(text) || text.TrimStart('\0', ' ', '\r', '\n', '\t').Length == 0) return null;
+            return JsonSerializer.Deserialize<Settings>(text, Opts);
+        }
+        catch { return null; }
+    }
+
+    /// <summary>Un tema o esquema guardado que ya no existe en esta versión: se cambia por uno seguro.</summary>
+    static Settings Validate(Settings s)
+    {
+        var d = new Settings();
+        if (!Enum.IsDefined(s.Design)) { App.Log(new InvalidDataException($"tema guardado desconocido ({(int)s.Design}): se usa {d.Design}")); s.Design = d.Design; s.Accent = d.Accent; }
+        if (!Enum.IsDefined(s.Cursors)) s.Cursors = d.Cursors;
+        if (!Enum.IsDefined(s.Mode)) s.Mode = d.Mode;
+        if (!Enum.IsDefined(s.WallpaperKind)) s.WallpaperKind = d.WallpaperKind;
+        if (string.IsNullOrWhiteSpace(s.Accent)) s.Accent = d.Accent;
+        return Migrate(s);
+    }
+
+    static Settings Migrate(Settings s)
+    {
+        // el antiguo «HUD futurista» (cian) es hoy Neo Fluent (azul eléctrico)
+        const string oldCyan = "#22D3EE";
+        if (string.Equals(s.AccentHud, oldCyan, StringComparison.OrdinalIgnoreCase)) s.AccentHud = null;
+        if (s.Design == UiDesign.Hud && string.Equals(s.Accent, oldCyan, StringComparison.OrdinalIgnoreCase)) s.Accent = AzuraShell.Core.Design.HudAccent;
+        // el primer Neo Mecha usaba el cian como principal; hoy el principal es el rojo energético
+        const string oldMecha = "#55C7E8";
+        if (string.Equals(s.AccentMecha, oldMecha, StringComparison.OrdinalIgnoreCase)) s.AccentMecha = null;
+        if (s.Design == UiDesign.Mecha && string.Equals(s.Accent, oldMecha, StringComparison.OrdinalIgnoreCase)) s.Accent = AzuraShell.Core.Design.MechaAccent;
+        return s;
+    }
+
+    static readonly object _saveLock = new();
+
+    /// <summary>
+    /// Guarda al instante y de forma segura: se escribe un archivo temporal que se fuerza al disco (no queda en la
+    /// caché si se corta la luz o se apaga el equipo) y luego se cambia por el actual en un solo paso, dejando el
+    /// anterior como copia de respaldo.
+    /// </summary>
     public void Save()
     {
-        Directory.CreateDirectory(Dir);
-        var tmp = FilePath + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(this, Opts));
-        File.Move(tmp, FilePath, true);
+        lock (_saveLock)
+        {
+            Directory.CreateDirectory(Dir);
+            var tmp = FilePath + ".tmp";
+            var bytes = JsonSerializer.SerializeToUtf8Bytes(this, Opts);
+            using (var f = new FileStream(tmp, FileMode.Create, FileAccess.Write, FileShare.None, 4096, FileOptions.WriteThrough))
+            {
+                f.Write(bytes);
+                f.Flush(true);
+            }
+            if (File.Exists(FilePath) && TryRead(FilePath) != null)
+            {
+                try { File.Replace(tmp, FilePath, BackupPath, true); return; }
+                catch (IOException) { } // p. ej. el archivo está abierto por otro programa: se usa el camino simple
+                catch (UnauthorizedAccessException) { }
+            }
+            File.Move(tmp, FilePath, true);
+        }
     }
 
     public bool IsDarkNow()

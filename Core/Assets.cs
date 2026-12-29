@@ -19,7 +19,7 @@ internal static class Assets
     public static readonly string[] VideoExt = { ".mp4", ".mkv", ".mov", ".wmv", ".avi", ".webm", ".m4v" };
 
     /// <summary>Se escribió algún cursor nuevo en este arranque (hay que recargarlos aunque el registro no cambie).</summary>
-    public static bool CursorFilesUpdated { get; private set; }
+    public static bool CursorFilesUpdated { get; internal set; }
 
     /// <summary>
     /// Copia fondos, videos, sonidos y cursores incluidos en el .exe. Si ya se copiaron con esta misma compilación

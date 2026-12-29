@@ -263,6 +263,7 @@ Con Cumbre aplicado, las piezas de Azura toman la disposición de Mac (sin recur
 | Modo, transparencia, color de énfasis | Ajustes de personalización del usuario | HKCU\…\Themes\Personalize, DWM, Accent | Copia en `%APPDATA%\AzuraShell\windows_original.json` |
 | Fondo de pantalla | Imagen o video del tema | Control Panel\Desktop | Misma copia |
 | Cursores | Esquema "Azura …" | HKCU\Control Panel\Cursors | Misma copia |
+| Tema guardado de Windows | Cursores, fondo, color, modo y sonidos del tema actual (para que Windows no vuelva al anterior al iniciar sesión) | `%LOCALAPPDATA%\Microsoft\Windows\Themes\Custom.theme` | `tema_windows_original.theme`; «Quitar el tema» lo deja igual que Windows restaurado |
 | Barra de tareas | Se oculta mientras está el dock | Estado de la barra (no se borra nada) | Al cerrar Azura; un proceso guardián la devuelve si Azura se cierra mal |
 | Íconos de carpetas | Íconos del tema para carpetas del usuario | desktop.ini propios + registro del usuario | `iconos-respaldo.json`; "Quitar el tema" |
 | Sonidos | Esquema "Azura Cumbre" o "Azura Azura" | HKCU\AppEvents | `sonidos_original.json` |
@@ -545,7 +546,35 @@ Se abre con el ícono de red o de batería de la barra superior (o con la config
 - El .exe ya no va comprimido: comprimido, en cada arranque descomprimía en memoria todos sus recursos (+0,4 s y
   +250 MB). Ocupa más en disco (284 MB) a cambio.
 - Una sola instancia: un segundo arranque automático se cierra sin abrir nada.
-- `%APPDATA%\AzuraShell\arranque.log` guarda los tiempos del último arranque.
+- `%APPDATA%\AzuraShell\arranque.log` guarda los últimos 12 arranques (el más reciente arriba): tiempos, de dónde
+  se cargó la configuración, qué tema se restauró y qué tuvo que corregir la guardia.
+
+### El último tema se conserva al reiniciar y al apagar
+
+- **Causa del problema que había**: Windows guarda una copia de su tema actual en
+  `%LOCALAPPDATA%\Microsoft\Windows\Themes\Custom.theme` y la vuelve a cargar al iniciar sesión. Azura cambiaba
+  cursores, fondo, color, modo y sonidos solo en el registro, así que ese archivo se quedaba con el tema de antes
+  (medido: 21 valores con los cursores, el fondo y el color de Cumbre, y 19 sonidos de Cumbre, con Neo Mecha aplicado).
+  Al reiniciar o apagar, Windows podía devolver esos valores viejos y mezclarlos con el tema de Azura.
+- **Ahora**:
+  1. Cada cambio de tema se guarda al instante y de forma segura: un archivo temporal que se fuerza al disco y se
+     cambia por el actual en un solo paso. El anterior queda como `settings.bak.json`.
+  2. Unos segundos después de cada cambio, y otra vez al apagar, reiniciar o cerrar sesión, Azura copia al
+     `Custom.theme` los cursores, el fondo, el color, el modo y los sonidos actuales. Solo escribe lo que cambió y
+     conserva la codificación del archivo. Antes de la primera escritura guarda el original en
+     `%APPDATA%\AzuraShell\tema_windows_original.theme`. Nunca toca un tema del sistema.
+  3. Al arrancar con Windows, el tema guardado se aplica antes que nada (en menos de 1 s desde que empieza Azura),
+     sin pasar por un tema predeterminado.
+  4. **Guardia de inicio de sesión**: durante el primer minuto (a los 2, 8, 20, 45 y 70 s) Azura comprueba que modo,
+     cursores, fondo, transparencia y color sigan siendo los del tema guardado y corrige lo que Windows haya cambiado
+     al terminar de cargar. Si Windows cambia el modo claro/oscuro en ese tiempo, no se toma como una decisión tuya:
+     se mantiene el del tema. Solo lee el registro; si todo está bien, no escribe nada.
+  5. Si `settings.json` está vacío o dañado (p. ej. un corte de luz justo al guardar), se usa la copia de respaldo y
+     el archivo dañado se guarda aparte (`settings.danado-….json`). Si el tema guardado no existe en esta versión, se
+     usa uno predeterminado seguro sin bloquear el arranque. Solo si no hay ninguna copia se empieza con los valores
+     por defecto.
+- **Limitación**: si apagas cortando la corriente, Windows no avisa a los programas y no hay sincronización al apagar.
+  No se pierde nada, porque ya se hizo unos segundos después del último cambio.
 
 ## Widget «Reloj ambiental»
 

@@ -19,22 +19,26 @@ internal static class ThemeService
         return (k?.GetValue("AppsUseLightTheme") as int? ?? 1) == 0;
     }
 
-    public static void SetDarkMode(bool dark)
+    /// <summary>Devuelve true si tuvo que cambiar algo (false: ya estaba así).</summary>
+    public static bool SetDarkMode(bool dark)
     {
         using var k = Registry.CurrentUser.CreateSubKey(Personalize);
         int v = dark ? 0 : 1;
-        if ((k.GetValue("AppsUseLightTheme") as int?) == v && (k.GetValue("SystemUsesLightTheme") as int?) == v) return;
+        if ((k.GetValue("AppsUseLightTheme") as int?) == v && (k.GetValue("SystemUsesLightTheme") as int?) == v) return false;
         k.SetValue("AppsUseLightTheme", v, RegistryValueKind.DWord);
         k.SetValue("SystemUsesLightTheme", v, RegistryValueKind.DWord);
         Native.BroadcastSettingChange("ImmersiveColorSet");
+        return true;
     }
 
-    public static void SetSystemTransparency(bool on)
+    /// <summary>Devuelve true si tuvo que cambiar algo (false: ya estaba así).</summary>
+    public static bool SetSystemTransparency(bool on)
     {
         using var k = Registry.CurrentUser.CreateSubKey(Personalize);
-        if ((k.GetValue("EnableTransparency") as int?) == (on ? 1 : 0)) return; // ya está así: sin avisar a todas las ventanas
+        if ((k.GetValue("EnableTransparency") as int?) == (on ? 1 : 0)) return false; // ya está así: sin avisar a todas las ventanas
         k.SetValue("EnableTransparency", on ? 1 : 0, RegistryValueKind.DWord);
         Native.BroadcastSettingChange("ImmersiveColorSet");
+        return true;
     }
 
     // ---------------------------------------------------------------- color de énfasis
@@ -44,7 +48,8 @@ internal static class ThemeService
         catch { return Media.Color.FromRgb(0x2F, 0x7B, 0xFF); }
     }
 
-    public static void SetAccent(Media.Color c, bool onTitleBars)
+    /// <summary>Devuelve true si tuvo que cambiar algo (false: ya estaba así).</summary>
+    public static bool SetAccent(Media.Color c, bool onTitleBars)
     {
         // Paleta de 8 tonos que usa Windows: claro3, claro2, claro1, énfasis, oscuro1, oscuro2, oscuro3, gris
         var shades = new[] { Shade(c, 0.45), Shade(c, 0.30), Shade(c, 0.15), c, Shade(c, -0.15), Shade(c, -0.30), Shade(c, -0.45),
@@ -59,7 +64,7 @@ internal static class ThemeService
             Same(AccentKey, "StartColorMenu", Abgr(shades[5])) && Same(DwmKey, "AccentColor", Abgr(c)) &&
             Same(DwmKey, "ColorizationColor", Argb(c, 0xC4)) && Same(DwmKey, "ColorizationAfterglow", Argb(c, 0xC4)) &&
             Same(DwmKey, "ColorPrevalence", onTitleBars ? 1 : 0) && Same(@"Control Panel\Desktop", "AutoColorization", "0"))
-            return;
+            return false;
         using (var k = Registry.CurrentUser.CreateSubKey(AccentKey))
         {
             k.SetValue("AccentPalette", palette, RegistryValueKind.Binary);
@@ -76,6 +81,7 @@ internal static class ThemeService
         using (var k = Registry.CurrentUser.CreateSubKey(@"Control Panel\Desktop"))
             k.SetValue("AutoColorization", "0");
         Native.BroadcastSettingChange("ImmersiveColorSet");
+        return true;
     }
 
     static bool Same(string key, string name, object want)
@@ -132,10 +138,10 @@ internal static class ThemeService
     };
 
     /// <summary>variant: "Oscuro", "Claro" o null para los cursores de Windows.</summary>
-    public static void SetCursors(string? variant)
+    public static bool SetCursors(string? variant)
     {
         // el mismo esquema ya puesto y sin archivos nuevos: recargarlos solo costaría tiempo y un aviso global
-        if (!Assets.CursorFilesUpdated && CursorsAlready(variant)) return;
+        if (!Assets.CursorFilesUpdated && CursorsAlready(variant)) return false;
         using (var k = Registry.CurrentUser.CreateSubKey(@"Control Panel\Cursors"))
         {
             if (variant == null)
@@ -155,6 +161,8 @@ internal static class ThemeService
             }
         }
         Native.SystemParametersInfoPtr(Native.SPI_SETCURSORS, 0, IntPtr.Zero, Native.SPIF_UPDATEINIFILE | Native.SPIF_SENDCHANGE);
+        Assets.CursorFilesUpdated = false; // ya cargados: las comprobaciones siguientes pueden saltárselos
+        return true;
     }
 
     static bool CursorsAlready(string? variant)
@@ -284,9 +292,10 @@ internal static class ThemeService
     }
 
     /// <summary>Cursores según el modo (el fondo lo gestiona WallpaperService).</summary>
-    public static void ApplyCursorsFor(Settings s, bool dark)
+    /// <summary>Devuelve true si tuvo que cambiar algo (false: ya estaba así).</summary>
+    public static bool ApplyCursorsFor(Settings s, bool dark)
     {
-        SetCursors(s.Cursors switch
+        return SetCursors(s.Cursors switch
         {
             CursorScheme.Windows => null,
             CursorScheme.AzuraOscuro => "Oscuro",
