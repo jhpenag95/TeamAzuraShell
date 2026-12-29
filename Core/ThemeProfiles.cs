@@ -7,6 +7,7 @@ public enum ThemePart
 {
     Ventanas, Botones, Marco, Animaciones, Transparencias, Tipografia, Fondo, Cursores,
     IconosApps, IconosExplorador, Dock, BarraSuperior, Isla, Inicio, Widgets, Explorador, Sonidos, Bloqueo,
+    Terminal,
 }
 
 public enum PartStatus { Pendiente, Aplicando, Listo, Apagado, Aviso, Error }
@@ -139,6 +140,15 @@ public static class ThemeProfiles
             Parts = With(ThemePart.Marco, ThemePart.Tipografia), DefaultOff = new[] { ThemePart.Widgets },
             Widgets = new[] { WidgetKind.RelojDigital, WidgetKind.Sistema, WidgetKind.Clima, WidgetKind.Calendario },
         },
+        new()
+        {
+            Design = UiDesign.Mecha, Name = "Neo Mecha", Tagline = "Anime de acción y samurái mecánico",
+            Description = "Como una portada de anime: un samurái mecánico ante un sol rojo, líneas de enfoque y una ciudad bajo la lluvia. Rojo energético como protagonista y cian de contrapunto sobre grafito y negro obsidiana; viñetas inclinadas con contorno grueso, sombras duras y tajos en diagonal; encabezados en Rajdhani, datos en JetBrains Mono, cursores de tajo, consola de combate en Windows Terminal y animaciones de impacto. Siempre oscuro.",
+            Accent = Design.MechaAccent, Wallpaper = "Mecha", Cursors = CursorScheme.Mecha, Caption = CaptionStyle.Hud,
+            Frame = TitleAccent.Borde, Font = "Rajdhani · JetBrains Mono", SoundPack = "Azura", Animations = "tajo diagonal e impacto de viñeta",
+            Parts = With(ThemePart.Marco, ThemePart.Tipografia, ThemePart.Terminal), DefaultOff = new[] { ThemePart.Widgets },
+            Widgets = new[] { WidgetKind.RelojDigital, WidgetKind.Sistema, WidgetKind.Clima, WidgetKind.Calendario },
+        },
     };
 
     public static ThemeProfile Get(UiDesign d) => All.FirstOrDefault(p => p.Design == d) ?? All[0];
@@ -203,6 +213,9 @@ public static class ThemeProfiles
         new() { Part = ThemePart.Sonidos, Name = "Sonidos del sistema", Glyph = "\uE767", Page = "sonidos",
                 Desc = "Avisos, errores, notificaciones y dispositivos con sonidos propios.",
                 Get = s => s.ThemeSounds, Set = (s, _, on) => s.ThemeSounds = on },
+        new() { Part = ThemePart.Terminal, Name = "Consola del tema", Glyph = "\uE756",
+                Desc = "Windows Terminal con la paleta del tema, una consola de combate con datos del equipo y letra monoespaciada. Se quita al cambiar de tema.",
+                Get = s => s.ThemeTerminal, Set = (s, _, on) => s.ThemeTerminal = on },
         new() { Part = ThemePart.Bloqueo, Name = "Pantalla de bloqueo", Glyph = "\uE72E", Page = "sonidos",
                 Desc = "La pantalla de bloqueo usa el fondo del tema.",
                 Get = s => s.ThemeLockScreen, Set = (s, _, on) => s.ThemeLockScreen = on },
@@ -259,6 +272,7 @@ public static class ThemeProfiles
             else if (s.Design == UiDesign.Isla) s.AccentIsla = s.Accent;
             else if (s.Design == UiDesign.Cumbre) s.AccentCumbre = s.Accent;
             else if (s.Design == UiDesign.Nexus) s.AccentNexus = s.Accent;
+            else if (s.Design == UiDesign.Mecha) s.AccentMecha = s.Accent;
             else if (!string.Equals(s.Accent, Design.HudAccent, StringComparison.OrdinalIgnoreCase)) s.AccentBeforeHud = s.Accent;
         }
         var p = Get(d);
@@ -291,6 +305,7 @@ public static class ThemeProfiles
             case UiDesign.Isla: s.AccentIsla = null; break;
             case UiDesign.Cumbre: s.AccentCumbre = null; break;
             case UiDesign.Nexus: s.AccentNexus = null; break;
+            case UiDesign.Mecha: s.AccentMecha = null; break;
             default: s.AccentBeforeHud = null; break;
         }
     }
@@ -298,7 +313,7 @@ public static class ThemeProfiles
     /// <summary>Último color de énfasis elegido en un tema (null = el del perfil).</summary>
     public static string? SavedAccent(Settings s, UiDesign d) => d switch
     {
-        UiDesign.Hud => s.AccentHud, UiDesign.Isla => s.AccentIsla, UiDesign.Cumbre => s.AccentCumbre, UiDesign.Nexus => s.AccentNexus,
+        UiDesign.Hud => s.AccentHud, UiDesign.Isla => s.AccentIsla, UiDesign.Cumbre => s.AccentCumbre, UiDesign.Nexus => s.AccentNexus, UiDesign.Mecha => s.AccentMecha,
         _ => s.AccentBeforeHud,
     };
 }

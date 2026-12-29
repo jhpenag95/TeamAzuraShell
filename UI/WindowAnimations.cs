@@ -285,7 +285,7 @@ internal sealed class WindowAnimations : IDisposable
     {
         var s = _app.Settings;
         if (!s.WindowAnimations || !s.ThemeActive || _running >= MaxRunning) return null;
-        bool hud = Design.IsHud(s), isla = Design.IsIsla(s), cumbre = Design.IsCumbre(s), nexus = Design.IsNexus(s);
+        bool hud = Design.IsHud(s), isla = Design.IsIsla(s), cumbre = Design.IsCumbre(s), nexus = Design.IsNexus(s), mecha = Design.IsMecha(s);
         var c = ThemeService.ParseColor(s.Accent);
 #if DEBUG
         // pruebas: forzar el diseño de la animación sin cambiar el tema del usuario
@@ -293,7 +293,9 @@ internal sealed class WindowAnimations : IDisposable
         if (File.Exists(force) && File.ReadAllText(force).Trim() is "azura") { hud = isla = false; c = ThemeService.ParseColor(Design.AzuraAccent); }
         if (File.Exists(force) && File.ReadAllText(force).Trim() is "isla") { hud = false; isla = true; c = ThemeService.ParseColor(Design.IslaAccent); }
         if (File.Exists(force) && File.ReadAllText(force).Trim() is "hud") { hud = true; isla = false; c = ThemeService.ParseColor(Design.HudAccent); }
-        if (File.Exists(force) && File.ReadAllText(force).Trim() is "azura" or "isla" or "hud") cumbre = nexus = false;
+        if (File.Exists(force) && File.ReadAllText(force).Trim() is "azura" or "isla" or "hud") cumbre = nexus = mecha = false;
+        if (File.Exists(force) && File.ReadAllText(force).Trim() is "nexus") mecha = false;
+        if (File.Exists(force) && File.ReadAllText(force).Trim() is "mecha") { hud = isla = cumbre = nexus = false; mecha = true; c = ThemeService.ParseColor(Design.MechaAccent); }
         if (File.Exists(force) && File.ReadAllText(force).Trim() is "nexus") { hud = isla = cumbre = false; nexus = true; c = ThemeService.ParseColor(Design.NexusAccent); }
 #endif
         var color = Color.FromArgb(c.R, c.G, c.B);
@@ -326,7 +328,7 @@ internal sealed class WindowAnimations : IDisposable
         }
         var job = new Job
         {
-            Kind = kind, Hud = hud, Isla = isla, Cumbre = cumbre, Nexus = nexus, Color = color, Dark = dark, K = k,
+            Kind = kind, Hud = hud, Isla = isla, Cumbre = cumbre, Nexus = nexus, Mecha = mecha, Color = color, Dark = dark, K = k,
             IslandRect = new RectangleF(islandPx.X - x0, islandPx.Y - y0, islandPx.Width, islandPx.Height),
             X = x0, Y = y0, W = x1 - x0, H = y1 - y0,
             Win = new RectangleF(win.Left - x0, win.Top - y0, win.W, win.H),
@@ -351,7 +353,7 @@ internal sealed class WindowAnimations : IDisposable
 
     sealed class Job
     {
-        public Kind Kind; public bool Hud, Isla, Cumbre, Nexus, Dark; public Color Color; public double K; public RectangleF IslandRect;
+        public Kind Kind; public bool Hud, Isla, Cumbre, Nexus, Mecha, Dark; public Color Color; public double K; public RectangleF IslandRect;
         public int X, Y, W, H; public RectangleF Win; public PointF Dock; public int Duration;
         public IntPtr Target; public Action? Action; public bool Suppressing; public System.Drawing.Point Inset;
     }
@@ -598,7 +600,7 @@ internal sealed class WindowAnimations : IDisposable
             var dirty = _first ? new Rectangle(0, 0, _j.W, _j.H) : Rectangle.Union(_prev, cur);
             _g.SetClip(dirty);
             _g.Clear(Color.Transparent);
-            if (_j.Nexus) DrawNexus(_g, _j, t); else if (_j.Isla) DrawIsla(_g, _j, t); else if (_j.Hud) DrawHud(_g, _j, t); else DrawAzura(_g, _j, t);
+            if (_j.Mecha) DrawMecha(_g, _j, t); else if (_j.Nexus) DrawNexus(_g, _j, t); else if (_j.Isla) DrawIsla(_g, _j, t); else if (_j.Hud) DrawHud(_g, _j, t); else DrawAzura(_g, _j, t);
             _g.Flush(FlushIntention.Sync);
             Marshal.StructureToPtr(new Native.RECT { Left = dirty.Left, Top = dirty.Top, Right = dirty.Right, Bottom = dirty.Bottom }, _dirty, false);
             var info = new UPDATELAYEREDWINDOWINFO
@@ -665,7 +667,7 @@ internal sealed class WindowAnimations : IDisposable
             {
                 double t = Math.Min(1, sw.Elapsed.TotalMilliseconds / j.Duration);
                 g.Clear(Color.Transparent);
-                if (j.Cumbre) DrawCumbre(g, j, t); else if (j.Nexus) DrawNexus(g, j, t); else if (j.Isla) DrawIsla(g, j, t); else if (j.Hud) DrawHud(g, j, t); else DrawAzura(g, j, t);
+                if (j.Cumbre) DrawCumbre(g, j, t); else if (j.Mecha) DrawMecha(g, j, t); else if (j.Nexus) DrawNexus(g, j, t); else if (j.Isla) DrawIsla(g, j, t); else if (j.Hud) DrawHud(g, j, t); else DrawAzura(g, j, t);
                 g.Flush(FlushIntention.Sync);
                 UpdateLayeredWindow(hwnd, screen, ref pt, ref size, mem, ref src, 0, ref blend, 2);
                 if (!shown) { ShowWindow(hwnd, 4 /* SHOWNOACTIVATE */); shown = true; }
@@ -1091,6 +1093,109 @@ internal sealed class WindowAnimations : IDisposable
         g.DrawLine(mark, r.Right, r.Bottom - c - len, r.Right, r.Bottom - c);
         g.DrawLine(mark, r.Right, r.Bottom - c, r.Right - c, r.Bottom);
         g.DrawLine(mark, r.Right - c, r.Bottom, r.Right - c - len, r.Bottom);
+    }
+
+    /// <summary>
+    /// Neo Mecha (anime de acción). Abrir: un tajo rojo cruza la ventana en diagonal con líneas de velocidad y la
+    /// viñeta (contorno negro grueso y sombra roja dura desplazada) entra de golpe con un rebote corto. Cerrar: la
+    /// ventana se parte por la diagonal y las dos mitades salen despedidas. Minimizar y restaurar: la viñeta inclinada
+    /// viaja al dock dejando líneas de velocidad. Todo con formas planas (sin desenfoques): barato de dibujar.
+    /// </summary>
+    static void DrawMecha(Graphics g, Job j, double t)
+    {
+        float k = (float)j.K;
+        var red = j.Color;
+        var white = Color.FromArgb(0xDC, 0xE7, 0xEF);
+        var cyan = Color.FromArgb(0x55, 0xC7, 0xE8);
+        var ink = Color.FromArgb(0x03, 0x05, 0x08);
+        var w = j.Win;
+        switch (j.Kind)
+        {
+            case Kind.Open:
+            {
+                // viñeta: escala 1.06 → 1 con un rebote corto, y se apaga en la segunda mitad
+                double e = Math.Min(1, t / 0.32);
+                double back = 1 + 2.2 * Math.Pow(e - 1, 3) + 1.2 * Math.Pow(e - 1, 2);   // easeOutBack suave
+                var r = Scale(w, Lerp(1.06, 1.0, back));
+                double alpha = t < 0.45 ? 1 : 1 - (t - 0.45) / 0.55;
+                float off = 9 * k;
+                // sombra dura: solo el borde que asoma a la derecha y abajo (la ventana no se tiñe de rojo)
+                g.SetClip(r, CombineMode.Exclude);
+                using (var sh = new SolidBrush(A(red, 0.9 * alpha))) g.FillRectangle(sh, r.X + off, r.Y + off, r.Width, r.Height);
+                g.ResetClip();
+                using (var veil = new SolidBrush(A(Color.FromArgb(0x0B, 0x11, 0x18), 0.30 * alpha))) g.FillRectangle(veil, r);
+                using (var pen = new Pen(A(ink, alpha), 4 * k)) g.DrawRectangle(pen, r.X, r.Y, r.Width, r.Height);
+                // tajo: banda diagonal que cruza de arriba a la izquierda hacia abajo a la derecha
+                double s = Math.Min(1, t / 0.42);
+                if (s < 1)
+                {
+                    double ss = EaseOut(s);
+                    float span = w.Width + w.Height;
+                    float cx = w.Left - w.Height * 0.6f + (float)(span * 1.2 * ss);
+                    float band = 26 * k, slant = w.Height * 0.6f;
+                    double ba = s < 0.75 ? 1 : 1 - (s - 0.75) / 0.25;
+                    g.SetClip(new RectangleF(w.X - 4, w.Y - 4, w.Width + 8, w.Height + 8));
+                    var poly = new[] { new PointF(cx, w.Top), new PointF(cx + band, w.Top), new PointF(cx + band - slant, w.Bottom), new PointF(cx - slant, w.Bottom) };
+                    using (var rb = new SolidBrush(A(red, 0.9 * ba))) g.FillPolygon(rb, poly);
+                    using (var edge = new Pen(A(white, 0.95 * ba), Math.Max(1.5f, 2.5f * k))) g.DrawLine(edge, cx + band, w.Top, cx + band - slant, w.Bottom);
+                    // líneas de velocidad detrás del tajo
+                    using var sp = new Pen(A(white, 0.45 * ba), Math.Max(1f, 1.2f * k));
+                    for (int i = 1; i <= 4; i++)
+                    {
+                        float d = i * 22 * k;
+                        float y0 = w.Top + w.Height * (0.15f + 0.18f * i), x0 = cx - d - slant * (y0 - w.Top) / w.Height;
+                        g.DrawLine(sp, x0 - 60 * k, y0, x0, y0);
+                    }
+                    using (var cl = new Pen(A(cyan, 0.8 * ba), Math.Max(1f, 1.5f * k))) g.DrawLine(cl, cx - 10 * k, w.Top, cx - 10 * k - slant, w.Bottom);
+                    g.ResetClip();
+                }
+                break;
+            }
+            case Kind.Close:
+            {
+                // la ventana se parte por la diagonal; las mitades se separan y se apagan
+                double e = EaseIn(t);
+                double alpha = 1 - t;
+                float d = (float)(46 * k * e);
+                var tl = new[] { new PointF(w.Left, w.Top), new PointF(w.Right, w.Top), new PointF(w.Left, w.Bottom) };
+                var br = new[] { new PointF(w.Right, w.Top), new PointF(w.Right, w.Bottom), new PointF(w.Left, w.Bottom) };
+                PointF[] Move(PointF[] p, float dx, float dy) => p.Select(q => new PointF(q.X + dx, q.Y + dy)).ToArray();
+                using var fill = new SolidBrush(A(Color.FromArgb(0x15, 0x1F, 0x29), 0.55 * alpha));
+                using var pen = new Pen(A(ink, alpha), 3 * k);
+                var a1 = Move(tl, -d, -d * 0.6f); var a2 = Move(br, d, d * 0.6f);
+                g.FillPolygon(fill, a1); g.DrawPolygon(pen, a1);
+                g.FillPolygon(fill, a2); g.DrawPolygon(pen, a2);
+                double flash = t < 0.35 ? 1 - t / 0.35 : 0;
+                if (flash > 0)
+                    using (var cut = new Pen(A(red, flash), Math.Max(2f, 4 * k))) g.DrawLine(cut, w.Right + 20 * k, w.Top - 20 * k, w.Left - 20 * k, w.Bottom + 20 * k);
+                break;
+            }
+            default:
+            {
+                bool min = j.Kind == Kind.Minimize;
+                double e = min ? MinEase(t) : RestoreEase(t);
+                var r = min ? Scale(w, Lerp(1.0, 0.06, e), j.Dock, e) : Scale(w, Lerp(0.06, 1.0, e), j.Dock, 1 - e);
+                double alpha = min ? (t < 0.85 ? 1 : (1 - t) / 0.15) : (t < 0.7 ? 1 : (1 - t) / 0.3);
+                float sl = Math.Min(r.Height * 0.25f, 40 * k);
+                var poly = new[] { new PointF(r.Left + sl, r.Top), new PointF(r.Right, r.Top), new PointF(r.Right - sl, r.Bottom), new PointF(r.Left, r.Bottom) };
+                float off = 6 * k * Math.Max(0.3f, r.Width / w.Width);
+                using (var clip = new GraphicsPath()) { clip.AddPolygon(poly); g.SetClip(clip, CombineMode.Exclude); }
+                using (var sh = new SolidBrush(A(red, 0.8 * alpha))) g.FillPolygon(sh, poly.Select(p => new PointF(p.X + off, p.Y + off)).ToArray());
+                g.ResetClip();
+                using (var f = new SolidBrush(A(Color.FromArgb(0x15, 0x1F, 0x29), 0.6 * alpha))) g.FillPolygon(f, poly);
+                using (var pen = new Pen(A(ink, alpha), 3 * k)) g.DrawPolygon(pen, poly);
+                // líneas de velocidad hacia el lado de donde viene
+                using var sp = new Pen(A(white, 0.4 * alpha), Math.Max(1f, k));
+                float dir = min ? -1 : 1;
+                for (int i = 0; i < 3; i++)
+                {
+                    float y = r.Top + r.Height * (0.25f + 0.25f * i);
+                    float x = r.Left + r.Width / 2;
+                    g.DrawLine(sp, x, y + dir * 30 * k, x, y + dir * 90 * k);
+                }
+                break;
+            }
+        }
     }
 
     static void Brackets(Graphics g, RectangleF r, Color c, double a, float k, float len)

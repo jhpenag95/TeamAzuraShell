@@ -85,6 +85,7 @@ internal static class ThemeIcons
         [UiDesign.Hud] = new HudIcons(),
         [UiDesign.Isla] = new IslaIcons(),
         [UiDesign.Nexus] = new NexusIcons(),
+        [UiDesign.Mecha] = new MechaIcons(),
     };
     static readonly IconPainter Fallback = new AzuraIcons();
     static readonly Dictionary<string, ImageSource> Cache = new();
@@ -187,7 +188,8 @@ internal static class ThemeIcons
         var s = S;
         bool dark = s.IsDarkNow();
         // Cyan Nexus: sin colores cálidos ni multicolor; solo se respeta un color forzado de alerta (rojo)
-        if (hue is { } h && s.Design == UiDesign.Nexus && !(h.R > 0xC0 && h.G < 0x70 && h.B < 0x90)) hue = null;
+        // Neo Mecha: igual, la paleta es fría (cian tecnológico) y el rojo energético queda para alertas y pilotos
+        if (hue is { } h && s.Design is UiDesign.Nexus or UiDesign.Mecha && !(h.R > 0xC0 && h.G < 0x70 && h.B < 0x90)) hue = null;
         var color = hue ?? HueFor(s, glyph);
         string key = $"{s.Design}|{glyph}|{st}|{color}|{dark}";
         if (Cache.TryGetValue(key, out var img)) return img;
@@ -756,6 +758,139 @@ internal sealed class NexusIcons : IconPainter
         }
         d.Freeze();
         dc.DrawGeometry(new SolidColorBrush(accent), null, d);
+        return true;
+    }
+}
+
+/// <summary>
+/// Neo Mecha (anime de acción): viñetas inclinadas de grafito con contorno negro grueso, una sombra dura desplazada
+/// (sin desenfoque, como en el manga), un tajo rojo energético en diagonal en la esquina, trama de puntos y el
+/// símbolo en blanco frío con un contragolpe rojo. Sin brillos.
+/// </summary>
+internal sealed class MechaIcons : IconPainter
+{
+    /// <summary>Viñeta inclinada (paralelogramo): el borde superior adelantado a la derecha.</summary>
+    internal static Geometry Panel(Rect r, double slant)
+    {
+        var g = new StreamGeometry();
+        using (var x = g.Open())
+        {
+            x.BeginFigure(new Point(r.Left + slant, r.Top), true, true);
+            x.LineTo(new Point(r.Right, r.Top), true, false);
+            x.LineTo(new Point(r.Right - slant, r.Bottom), true, false);
+            x.LineTo(new Point(r.Left, r.Bottom), true, false);
+        }
+        g.Freeze();
+        return g;
+    }
+
+    /// <summary>Trama de puntos (semitono) que se desvanece hacia el centro desde una esquina.</summary>
+    internal static void Halftone(DrawingContext dc, Rect r, Color c, double alpha)
+    {
+        var br = new SolidColorBrush(Color.FromArgb((byte)(alpha * 255), c.R, c.G, c.B));
+        br.Freeze();
+        for (double y = r.Top + 3; y < r.Bottom; y += 7)
+            for (double x = r.Left + 3; x < r.Right; x += 7)
+            {
+                double k = 1 - ((x - r.Left) / r.Width + (r.Bottom - y) / r.Height) / 1.2;
+                if (k <= 0.05) continue;
+                dc.DrawEllipse(br, null, new Point(x, y), 1.6 * k, 1.6 * k);
+            }
+    }
+
+    public override void Paint(DrawingContext dc, string glyph, Color hue, IconState st, bool dark)
+    {
+        var red = Design.MechaRed;
+        bool hover = st == IconState.Hover, on = st == IconState.Active;
+        var r = new Rect(5, 8, 84, 80);
+        var shape = Panel(r, 14);
+        // sombra dura desplazada: acero en reposo, roja al pasar o activa
+        dc.PushTransform(new TranslateTransform(6, 5));
+        dc.DrawGeometry(new SolidColorBrush(on || hover ? red : Color.FromRgb(0x26, 0x3B, 0x4B)), null, shape);
+        dc.Pop();
+        dc.DrawGeometry(Vertical(Color.FromRgb(0x1E, 0x2A, 0x36), Design.MechaObsidian), new Pen(new SolidColorBrush(Color.FromRgb(0x03, 0x05, 0x08)), 3.4) { LineJoin = PenLineJoin.Miter }, shape);
+        dc.PushClip(shape);
+        Halftone(dc, new Rect(5, 52, 44, 36), Design.MechaWhite, 0.10);
+        // tajo rojo en diagonal en la esquina superior derecha
+        var slash = new StreamGeometry();
+        using (var x = slash.Open())
+        {
+            x.BeginFigure(new Point(66, 8), true, true);
+            x.LineTo(new Point(89, 8), true, false);
+            x.LineTo(new Point(89, 14), true, false);
+            x.LineTo(new Point(78, 30), true, false);
+            x.LineTo(new Point(62, 30), true, false);
+        }
+        slash.Freeze();
+        dc.DrawGeometry(new SolidColorBrush(red), null, slash);
+        dc.Pop();
+        // símbolo blanco con contragolpe (rojo si es la función activa; cian como contrapunto si no)
+        var sym = Symbol(glyph, 44);
+        dc.PushTransform(new TranslateTransform(2.5, 2.5));
+        dc.DrawGeometry(new SolidColorBrush(on ? red : A(hue == red ? Design.MechaCyan : hue, 0.85)), null, sym);
+        dc.Pop();
+        dc.DrawGeometry(new SolidColorBrush(Design.MechaWhite), null, sym);
+    }
+
+    // barra: símbolo blanco frío, recto y limpio
+    public override void PaintSymbol(DrawingContext dc, string glyph, Color fg, Color accent, bool dark) =>
+        dc.DrawGeometry(new SolidColorBrush(fg), null, Symbol(glyph, 96));
+
+    public override void PaintBattery(DrawingContext dc, double level, bool charging, Color fg, Color accent, bool dark)
+    {
+        // batería inclinada con barras de energía en diagonal (blanco; rojo energético cuando queda poca)
+        var body = new Rect(8, 20, 144, 60);
+        dc.DrawGeometry(null, new Pen(new SolidColorBrush(A(fg, 0.7)), 6) { LineJoin = PenLineJoin.Miter }, Panel(body, 12));
+        dc.DrawRectangle(new SolidColorBrush(A(fg, 0.7)), null, new Rect(156, 38, 10, 24));
+        double lv = Math.Clamp(level, 0, 1);
+        var c = charging ? Design.MechaCyan : lv <= 0.2 ? Design.MechaRed : fg;
+        int cells = 6, lit = (int)Math.Ceiling(lv * cells - 0.01);
+        for (int i = 0; i < cells; i++)
+            dc.DrawGeometry(new SolidColorBrush(i < Math.Max(1, lit) ? c : A(fg, 0.10)), null, Panel(new Rect(22 + i * 20, 31, 16, 38), 6));
+        if (charging) Bolt(dc, fg);
+    }
+
+    // emblema: casco samurái de anime (cimera en V roja, visor blanco) dentro de un tajo
+    public override bool PaintEmblem(DrawingContext dc, Color fg, Color accent, bool dark)
+    {
+        var w = Design.MechaWhite;
+        var crest = new StreamGeometry();
+        using (var x = crest.Open())
+        {
+            x.BeginFigure(new Point(4, 4), true, true);
+            x.LineTo(new Point(50, 46), true, false);
+            x.LineTo(new Point(96, 4), true, false);
+            x.LineTo(new Point(82, 32), true, false);
+            x.LineTo(new Point(50, 58), true, false);
+            x.LineTo(new Point(18, 32), true, false);
+        }
+        crest.Freeze();
+        dc.DrawGeometry(new SolidColorBrush(Design.MechaRed), null, crest);
+        var helm = new StreamGeometry();
+        using (var x = helm.Open())
+        {
+            x.BeginFigure(new Point(20, 58), true, true);
+            x.LineTo(new Point(80, 58), true, false);
+            x.LineTo(new Point(90, 80), true, false);
+            x.LineTo(new Point(62, 98), true, false);
+            x.LineTo(new Point(38, 98), true, false);
+            x.LineTo(new Point(10, 80), true, false);
+        }
+        helm.Freeze();
+        dc.DrawGeometry(new SolidColorBrush(w), null, helm);
+        // visor: corte en V negro
+        var visor = new StreamGeometry();
+        using (var x = visor.Open())
+        {
+            x.BeginFigure(new Point(22, 70), true, true);
+            x.LineTo(new Point(50, 80), true, false);
+            x.LineTo(new Point(78, 70), true, false);
+            x.LineTo(new Point(74, 78), true, false);
+            x.LineTo(new Point(50, 88), true, false);
+            x.LineTo(new Point(26, 78), true, false);
+        }
+        visor.Freeze();
+        dc.DrawGeometry(new SolidColorBrush(Design.MechaObsidian), null, visor);
         return true;
     }
 }

@@ -300,6 +300,8 @@ public partial class App : System.Windows.Application
                 _widgets?.Restyle();
                 Core.ThemeIcons.Invalidate();
             }
+            else if (which == "terminal-json")
+                System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "azura_terminal.json"), Core.TerminalTheme.Json(Settings));
             else if (which.StartsWith("cc-seccion:")) UI.QuickPanel.TestSection(which["cc-seccion:".Length..]);
             else if (which.StartsWith("cc-orden:")) UI.QuickPanel.TestToggle(which["cc-orden:".Length..]);
             else if (which.StartsWith("dock-clic:")) Dock?.TestClick(which["dock-clic:".Length..]);
@@ -498,6 +500,7 @@ public partial class App : System.Windows.Application
         s.Save();
 
         try { Effects.Refresh(s); } catch (Exception ex) { Log(ex); }
+        TerminalTheme.Sync(s); // quita la consola del tema (Neo Mecha)
         ApplyAccentFrame();
         ApplyWindowAnimations();
         ApplyIsland();

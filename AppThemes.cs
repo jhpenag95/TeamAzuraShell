@@ -53,6 +53,7 @@ public partial class App
             // piezas que el tema nuevo no trae (isla, marco): se apagan las que dejó el tema anterior
             if (!p.Has(ThemePart.Isla)) ApplyIslandOnly();
             if (!p.Has(ThemePart.Marco)) { Effects.Refresh(s); ApplyAccentFrame(); }
+            if (!p.Has(ThemePart.Terminal)) TerminalTheme.Sync(s); // la consola de Neo Mecha se quita al cambiar de tema
             s.Save();
         }
         finally { ApplyingTheme = false; }
@@ -121,6 +122,8 @@ public partial class App
             ThemePart.Widgets when s.Widgets.Count == 0 => new(part, PartStatus.Aviso, "No hay widgets elegidos"),
             ThemePart.Sonidos when SoundScheme.LastError != null => new(part, PartStatus.Aviso, SoundScheme.LastError),
             ThemePart.Bloqueo when LockScreenImage.LastError != null => new(part, PartStatus.Aviso, LockScreenImage.LastError),
+            ThemePart.Terminal when TerminalTheme.LastError != null => new(part, PartStatus.Aviso, TerminalTheme.LastError),
+            ThemePart.Terminal when !TerminalTheme.Installed => new(part, PartStatus.Aviso, "Windows Terminal no está instalado"),
             _ => new(part, PartStatus.Listo, "Activo"),
         };
     }
@@ -253,6 +256,12 @@ public partial class App
                 SoundScheme.Sync(s);
                 if (SoundScheme.LastError != null) return Warn("No se aplicaron: " + SoundScheme.LastError);
                 return Ok($"Aplicado: paquete «{SoundScheme.PackFor(s)}»");
+
+            case ThemePart.Terminal:
+                TerminalTheme.Sync(s);
+                if (TerminalTheme.LastError != null) return Warn("No se aplicó: " + TerminalTheme.LastError);
+                if (on && !TerminalTheme.Installed) return Warn("Listo, pero Windows Terminal no está instalado (se instala gratis desde Microsoft Store)");
+                return Ok("Aplicado: perfil «Neo Mecha» y colores en PowerShell y Símbolo del sistema (en ventanas nuevas de Terminal)");
 
             case ThemePart.Bloqueo:
             {

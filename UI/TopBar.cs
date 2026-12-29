@@ -110,6 +110,7 @@ internal sealed class TopBar : Window
         if (Design.IsIsla(S)) { IslaRelief(dark); return; }
         if (Design.IsCumbre(S)) { CumbreRelief(dark); return; }
         if (Design.IsNexus(S)) { NexusRelief(); return; }
+        if (Design.IsMecha(S)) { MechaRelief(); return; }
         if (!Design.IsHud(S)) { AzuraRelief(dark); return; }
         NeoRelief(dark);
     }
@@ -156,6 +157,42 @@ internal sealed class TopBar : Window
             c.BorderBrush = app
                 ? new LinearGradientBrush(Color.FromArgb(0x99, ac.R, ac.G, ac.B), Color.FromArgb(0x33, ac.R, ac.G, ac.B), 90)
                 : new LinearGradientBrush(Color.FromArgb(0x40, ice.R, ice.G, ice.B), Color.FromArgb(0x12, ice.R, ice.G, ice.B), 90);
+        }
+    }
+
+    /// <summary>
+    /// Neo Mecha: cápsulas tácticas de grafito con borde de acero; la app activa con un canto cian que se enciende
+    /// desde la izquierda (como un indicador de sistema) sobre azul acero.
+    /// </summary>
+    void MechaRelief()
+    {
+        var ac = Design.AccentColor(S);
+        var st = Design.MechaSteel;
+        foreach (var c in _capsules)
+        {
+            bool app = c == _appCapsule;
+            c.CornerRadius = new CornerRadius(0);
+            if (c.Child is Border inner) inner.CornerRadius = new CornerRadius(0);
+            if (app)
+            {
+                // la app activa es el «titular»: placa roja con la entrada cortada en diagonal y un trazo cian
+                var g = new LinearGradientBrush { StartPoint = new Point(0, 0), EndPoint = new Point(1, 0.22) };
+                g.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0));
+                g.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.035));
+                g.GradientStops.Add(new GradientStop(Color.FromArgb(0xFF, Design.MechaCyan.R, Design.MechaCyan.G, Design.MechaCyan.B), 0.035));
+                g.GradientStops.Add(new GradientStop(Color.FromArgb(0xFF, Design.MechaCyan.R, Design.MechaCyan.G, Design.MechaCyan.B), 0.055));
+                g.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.055));
+                g.GradientStops.Add(new GradientStop(Color.FromArgb(0, 0, 0, 0), 0.075));
+                g.GradientStops.Add(new GradientStop(Color.FromArgb(0xEE, ac.R, ac.G, ac.B), 0.075));
+                g.GradientStops.Add(new GradientStop(Color.FromArgb(0xEE, ac.R, ac.G, ac.B), 1));
+                c.Background = g;
+                c.BorderBrush = Brushes.Transparent;
+            }
+            else
+            {
+                c.Background = new SolidColorBrush(Color.FromArgb(0x90, 0x0B, 0x11, 0x18));
+                c.BorderBrush = new SolidColorBrush(Color.FromArgb(0xFF, 0x1E, 0x2B, 0x37));
+            }
         }
     }
 

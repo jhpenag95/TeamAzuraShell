@@ -43,12 +43,12 @@ internal static class IconPack
     {
         if (!s.IconPackApps) return original;
         string style = Design.Style(s);
-        bool isla = Design.IsIsla(s), cumbre = Design.IsCumbre(s), nexus = Design.IsNexus(s);
+        bool isla = Design.IsIsla(s), cumbre = Design.IsCumbre(s), nexus = Design.IsNexus(s), mecha = Design.IsMecha(s);
         var key = KeyFor(aumid, exePath, target);
         string ck = $"{style}|{s.Accent}|{key ?? "plate:" + (aumid ?? exePath ?? target)}|{size}";
         if (Cache.TryGetValue(ck, out var hit)) return hit;
-        ImageSource? img = key != null ? Render(key, Design.IsHud(s), Design.AccentColor(s), size, isla, cumbre, nexus)
-                         : original != null ? Plate(original, Design.IsHud(s), Design.AccentColor(s), size, isla, cumbre, nexus) : null;
+        ImageSource? img = key != null ? Render(key, Design.IsHud(s), Design.AccentColor(s), size, isla, cumbre, nexus, mecha)
+                         : original != null ? Plate(original, Design.IsHud(s), Design.AccentColor(s), size, isla, cumbre, nexus, mecha) : null;
         if (img != null) Cache[ck] = img;
         return img ?? original;
     }
@@ -66,17 +66,17 @@ internal static class IconPack
     static readonly int[] IcoSizes = { 16, 20, 24, 32, 40, 48, 64, 96, 128, 256 };
 
     /// <summary>Escribe todos los .ico del Explorador en una carpeta.</summary>
-    public static void WriteExplorerIcons(string dir, bool hud, Color accent, bool isla = false, bool cumbre = false, bool nexus = false)
+    public static void WriteExplorerIcons(string dir, bool hud, Color accent, bool isla = false, bool cumbre = false, bool nexus = false, bool mecha = false)
     {
         Directory.CreateDirectory(dir);
-        foreach (var k in ExplorerKeys) WriteIco(System.IO.Path.Combine(dir, k + ".ico"), k, hud, accent, isla, cumbre, nexus);
+        foreach (var k in ExplorerKeys) WriteIco(System.IO.Path.Combine(dir, k + ".ico"), k, hud, accent, isla, cumbre, nexus, mecha);
     }
 
-    static void WriteIco(string path, string key, bool hud, Color accent, bool isla, bool cumbre, bool nexus)
+    static void WriteIco(string path, string key, bool hud, Color accent, bool isla, bool cumbre, bool nexus, bool mecha)
     {
         var pngs = IcoSizes.Select(sz =>
         {
-            var bmp = Render(key, hud, accent, sz, isla, cumbre, nexus);
+            var bmp = Render(key, hud, accent, sz, isla, cumbre, nexus, mecha);
             var enc = new PngBitmapEncoder();
             enc.Frames.Add(BitmapFrame.Create(bmp));
             using var ms = new MemoryStream();
@@ -117,7 +117,7 @@ internal static class IconPack
 
     static readonly Color HudFill = Color.FromRgb(0x0F, 0x1E, 0x2E);
 
-    public static BitmapSource Render(string key, bool hud, Color accent, int size, bool isla = false, bool cumbre = false, bool nexus = false)
+    public static BitmapSource Render(string key, bool hud, Color accent, int size, bool isla = false, bool cumbre = false, bool nexus = false, bool mecha = false)
     {
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
@@ -125,7 +125,8 @@ internal static class IconPack
             dc.PushTransform(new ScaleTransform(size / 100.0, size / 100.0));
             // a tamaños pequeños, trazos más gruesos para que se lean
             double weight = size <= 20 ? 1.7 : size <= 32 ? 1.35 : size <= 48 ? 1.12 : 1.0;
-            if (nexus) NexusRender(dc, key, accent, weight);
+            if (mecha) MechaRender(dc, key, accent, weight);
+            else if (nexus) NexusRender(dc, key, accent, weight);
             else if (hud) NeoRender(dc, key, accent, weight);
             else if (key.StartsWith("folder") || key is "desktop" or "documents" or "downloads" or "pictures" or "music" or "videos")
                 if (cumbre) CumbreFolder(dc, key, weight); else if (isla) IslaFolder(dc, key, accent, weight); else DrawFolder(dc, key, hud, accent, weight);
@@ -142,7 +143,7 @@ internal static class IconPack
     }
 
     /// <summary>Logo original de una app dentro de una placa del estilo elegido.</summary>
-    public static BitmapSource Plate(ImageSource logo, bool hud, Color accent, int size, bool isla = false, bool cumbre = false, bool nexus = false)
+    public static BitmapSource Plate(ImageSource logo, bool hud, Color accent, int size, bool isla = false, bool cumbre = false, bool nexus = false, bool mecha = false)
     {
         var dv = new DrawingVisual();
         using (var dc = dv.RenderOpen())
@@ -150,7 +151,14 @@ internal static class IconPack
             dc.PushTransform(new ScaleTransform(size / 100.0, size / 100.0));
             // el logo no se redibuja: en HUD e Isla solo se tiñe (en este equipo) con los colores del tema
             int px = Math.Clamp((int)(size * 0.6 * 2), 32, 160);
-            if (nexus)
+            if (mecha)
+            {
+                // Neo Mecha: viñeta inclinada; el logo en dos tonos (acero → blanco frío)
+                MechaTile(dc, weight: 1);
+                var duo = Duotone(logo, px, Color.FromRgb(0x3A, 0x4E, 0x5E), Design.MechaWhite, 0.30, Color.FromRgb(0xFF, 0xFF, 0xFF));
+                dc.DrawImage(duo, new Rect(24, 25, 48, 48));
+            }
+            else if (nexus)
             {
                 // Cyan Nexus: placa biselada de pizarra; el logo en dos tonos (abismo cian → hielo) con canto claro
                 HudTile(dc, accent, HudFill, 1);
@@ -205,6 +213,91 @@ internal static class IconPack
             DrawDrive(dc, key == "drive-system", true, accent, weight);
         else
             DrawTile(dc, key, true, accent, weight);
+    }
+
+    /// <summary>
+    /// Neo Mecha (anime de acción): viñetas inclinadas con contorno negro grueso, sombra dura desplazada y un tajo
+    /// rojo; las carpetas son carpetas inclinadas con la pestaña roja y trama de puntos; las unidades, bloques
+    /// inclinados con barras de energía.
+    /// </summary>
+    static void MechaRender(DrawingContext dc, string key, Color accent, double weight)
+    {
+        if (key.StartsWith("folder") || key is "desktop" or "documents" or "downloads" or "pictures" or "music" or "videos")
+            MechaFolder(dc, key, weight);
+        else if (key is "drive" or "drive-system")
+            MechaDrive(dc, key == "drive-system", weight);
+        else
+        {
+            MechaTile(dc, weight);
+            dc.PushTransform(new TranslateTransform(47, 49));
+            dc.PushTransform(new ScaleTransform(0.62, 0.62));
+            dc.PushTransform(new TranslateTransform(-50, -50));
+            dc.PushTransform(new TranslateTransform(3.5, 3.5));
+            Glyph(dc, key, Design.MechaRed, 6.8 * weight, true);   // contragolpe rojo
+            dc.Pop();
+            Glyph(dc, key, Design.MechaWhite, 6.8 * weight, true);
+            dc.Pop(); dc.Pop(); dc.Pop();
+        }
+    }
+
+    static readonly Color Ink = Color.FromRgb(0x03, 0x05, 0x08);
+
+    static void MechaTile(DrawingContext dc, double weight)
+    {
+        var shape = MechaIcons.Panel(new Rect(5, 8, 84, 80), 14);
+        dc.PushTransform(new TranslateTransform(6, 5));
+        dc.DrawGeometry(new SolidColorBrush(Design.MechaSteel), null, shape);
+        dc.Pop();
+        dc.DrawGeometry(new LinearGradientBrush(Color.FromRgb(0x1E, 0x2A, 0x36), Design.MechaObsidian, 90), new Pen(new SolidColorBrush(Ink), 3.4 * weight) { LineJoin = PenLineJoin.Miter }, shape);
+        dc.PushClip(shape);
+        MechaIcons.Halftone(dc, new Rect(5, 52, 44, 36), Design.MechaWhite, 0.10);
+        dc.DrawGeometry(new SolidColorBrush(Design.MechaRed), null, Path("M66,8 L89,8 L89,14 L78,30 L62,30 Z"));
+        dc.Pop();
+    }
+
+    static void MechaFolder(DrawingContext dc, string key, double weight)
+    {
+        bool open = key == "folder-open";
+        string? emblem = key is "folder" or "folder-open" ? null : key;
+        var ink = new Pen(new SolidColorBrush(Ink), 3.2 * weight) { LineJoin = PenLineJoin.Miter };
+        // sombra dura
+        var front = open ? Path("M20,42 L98,42 L84,88 L4,88 Z") : MechaIcons.Panel(new Rect(6, 38, 86, 50), 10);
+        dc.PushTransform(new TranslateTransform(5, 4));
+        dc.DrawGeometry(new SolidColorBrush(Design.MechaSteel), null, front);
+        dc.Pop();
+        // cuerpo trasero inclinado con la pestaña roja
+        dc.DrawGeometry(new SolidColorBrush(Color.FromRgb(0x14, 0x1D, 0x26)), ink, Path("M16,22 L44,22 L50,30 L96,30 L86,84 L6,84 Z"));
+        dc.DrawGeometry(new SolidColorBrush(Design.MechaRed), ink, Path("M16,22 L44,22 L50,30 L14,30 Z"));
+        dc.DrawGeometry(new LinearGradientBrush(Color.FromRgb(0x22, 0x30, 0x3D), Design.MechaObsidian, 90), ink, front);
+        dc.PushClip(front);
+        MechaIcons.Halftone(dc, new Rect(4, 58, 40, 30), Design.MechaWhite, 0.11);
+        dc.Pop();
+        if (emblem != null)
+        {
+            dc.PushTransform(new TranslateTransform(50, 64)); dc.PushTransform(new ScaleTransform(0.34, 0.34)); dc.PushTransform(new TranslateTransform(-50, -50));
+            Glyph(dc, emblem, Design.MechaWhite, 9.5 * weight, true);
+            dc.Pop(); dc.Pop(); dc.Pop();
+        }
+        else
+        {
+            // líneas de velocidad en el frente
+            var sp = new Pen(new SolidColorBrush(Design.WithA(Design.MechaWhite, 0.4)), 2.4 * weight);
+            dc.DrawLine(sp, new Point(46, 62), new Point(78, 62));
+            dc.DrawLine(sp, new Point(54, 70), new Point(76, 70));
+        }
+    }
+
+    static void MechaDrive(DrawingContext dc, bool system, double weight)
+    {
+        var body = MechaIcons.Panel(new Rect(6, 28, 86, 46), 10);
+        dc.PushTransform(new TranslateTransform(5, 4));
+        dc.DrawGeometry(new SolidColorBrush(system ? Design.MechaRed : Design.MechaSteel), null, body);
+        dc.Pop();
+        dc.DrawGeometry(new LinearGradientBrush(Color.FromRgb(0x22, 0x30, 0x3D), Design.MechaObsidian, 90),
+            new Pen(new SolidColorBrush(Ink), 3.2 * weight) { LineJoin = PenLineJoin.Miter }, body);
+        for (int i = 0; i < 5; i++)
+            dc.DrawGeometry(new SolidColorBrush(i < 3 ? Design.MechaWhite : Design.WithA(Design.MechaWhite, 0.18)), null, MechaIcons.Panel(new Rect(18 + i * 10, 44, 7, 16), 3));
+        if (system) Diamond(dc, new Point(76, 52), 6, Design.MechaRed);
     }
 
     // ---- estilo Cumbre: cristal líquido con el símbolo de la app en su propio color

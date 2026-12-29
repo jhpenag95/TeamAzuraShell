@@ -155,7 +155,13 @@ internal sealed class DesktopWidgets
         byte a = (byte)Math.Round(255 * Math.Clamp(S.WidgetOpacity, 0.15, 1.0));
         var top = Color.FromArgb(a, menu.R, menu.G, menu.B);
         var bottom = Color.FromArgb(a, (byte)(menu.R * 0.9), (byte)(menu.G * 0.9), (byte)(menu.B * 0.9));
-        if (Design.IsNexus(S))
+        if (Design.IsMecha(S))
+        {
+            // Neo Mecha: panel de control de grafito que baja a obsidiana
+            top = Color.FromArgb(a, Design.MechaGraphite.R, Design.MechaGraphite.G, Design.MechaGraphite.B);
+            bottom = Color.FromArgb(a, Design.MechaObsidian.R, Design.MechaObsidian.G, Design.MechaObsidian.B);
+        }
+        else if (Design.IsNexus(S))
         {
             // Cyan Nexus: cristal ahumado de pizarra que baja a obsidiana
             top = Color.FromArgb(a, Design.NexusSlate.R, Design.NexusSlate.G, Design.NexusSlate.B);
@@ -164,7 +170,7 @@ internal sealed class DesktopWidgets
         var bg = new LinearGradientBrush(top, bottom, 90);
         bg.Freeze();
         var edge = app["GlassEdge"] as Brush ?? Brushes.Transparent;
-        double radius = Design.IsNexus(S) ? 6 : Design.IsHud(S) ? 12 : Design.IsIsla(S) ? 26 : Design.IsCumbre(S) ? 22 : 18;
+        double radius = Design.IsMecha(S) ? 0 : Design.IsNexus(S) ? 6 : Design.IsHud(S) ? 12 : Design.IsIsla(S) ? 26 : Design.IsCumbre(S) ? 22 : 18;
         Look = (bg, edge, radius, dark);
         foreach (var w in _windows) w.Restyle();
     }
@@ -1058,7 +1064,7 @@ internal sealed class CalendarWidget : WidgetContent
                 var dot = new Ellipse { Width = dd, Height = dd };
                 dot.SetResourceReference(Shape.FillProperty, "Accent");
                 cell.Children.Add(dot);
-                t.Foreground = Brushes.White;
+                t.SetResourceReference(TextBlock.ForegroundProperty, "OnAccent"); // oscuro sobre énfasis claros (cian)
             }
             cell.Children.Add(t);
             grid.Children.Add(cell);

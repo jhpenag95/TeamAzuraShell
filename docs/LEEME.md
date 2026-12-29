@@ -13,6 +13,7 @@ Todo se controla desde su panel (doble clic en el ícono de la bandeja o abriend
 | Neo Fluent | Futurismo premium: evolución de Windows 11 en azul noche, azul eléctrico y violeta |
 | Isla | Grafito con una isla dinámica arriba (hora, música, batería, uso de IA) |
 | **Cyan Nexus** | Sistema de control futurista: obsidiana abisal, pizarra translúcida y acentos cian eléctrico, bordes biselados, Space Grotesk y JetBrains Mono. Siempre oscuro |
+| **Neo Mecha** | Anime de acción: un samurái mecánico ante un sol rojo; rojo energético como protagonista, viñetas inclinadas con contorno de tinta y sombras duras, tajos y líneas de velocidad, Rajdhani y JetBrains Mono, consola de combate en Windows Terminal. Siempre oscuro |
 
 ### Cómo funcionan los temas (página «Temas»)
 
@@ -295,6 +296,7 @@ Con Cumbre aplicado, las piezas de Azura toman la disposición de Mac (sin recur
 
 - Tipografía **Inter** (Rasmus Andersson, licencia SIL Open Font License 1.1) incluida dentro de Azura; no se instala en Windows.
 - Tipografías **Space Grotesk** (Florian Karsten) y **JetBrains Mono** (JetBrains), licencia SIL Open Font License 1.1, incluidas dentro de Azura para Cyan Nexus; no se instalan en Windows. El peso SemiBold 600 de Space Grotesk se obtiene de su fuente variable oficial (la familia no publica ese archivo suelto).
+- Tipografía **Rajdhani** (Indian Type Foundry, licencia SIL Open Font License 1.1) incluida dentro de Azura para los encabezados de Neo Mecha; no se instala en Windows.
 - Fondos, cursores, íconos y sonidos: **originales de Azura**, generados por código. No se usan recursos de Apple ni de Microsoft.
 - Clima: Open-Meteo (gratuito, sin cuenta). Solo se envía el nombre de la ciudad escrita.
 
@@ -374,6 +376,55 @@ Un sistema de control de nueva generación: preciso, sobrio y profesional, sin e
   antes con «…»; las alertas (batería baja, memoria alta) conservan su color de estado; los globos de ayuda (tooltips)
   usan el estilo de Windows, como en los demás temas.
 
+## Tema Neo Mecha
+
+Un escritorio de **anime de acción**: como la portada de una serie de mechas, con un samurái mecánico ante un sol
+rojo. Su lenguaje es propio y no se parece a Cyan Nexus ni a Neo Fluent: viñetas inclinadas, contornos gruesos de
+tinta, sombras duras desplazadas, tajos en diagonal, líneas de velocidad y tramas de puntos de manga.
+
+- **Paleta**: Rojo Energético `#F05268` como color principal (lo activo, la selección, los tajos), Cian Tecnológico
+  `#55C7E8` como contrapunto (trazos cortos, el visor, la carga), Negro Obsidiana `#0B1118`, Grafito Mecánico
+  `#151F29`, Azul Acero `#263B4B` y Blanco Frío `#DCE7EF` para el texto.
+- **Tipografía**: encabezados en Rajdhani (técnica y angular), texto en Segoe UI Variable para la máxima legibilidad y
+  datos y cifras en JetBrains Mono. Se apaga con la pieza «Tipografía del tema».
+- **Geometría**: esquinas rectas (0–2 px), paralelogramos, cortes diagonales y sombras sin desenfoque.
+- **Barra superior**: grafito casi opaco con un corte rojo bajo el emblema (un casco samurái con cimera roja y visor
+  en V) y canto rojo; la app activa es el «titular»: placa roja con la entrada en diagonal y un trazo cian.
+- **Dock**: viñetas inclinadas con contorno de tinta, sombra dura y un tajo rojo en la esquina; las apps abiertas
+  llevan un tajo inclinado (rojo y largo la activa, blanco y corto las demás). Los logos de otras apps se ven en dos
+  tonos fríos (acero → blanco) para que el dock tenga una sola identidad.
+- **Isla dinámica**: módulo recto pegado a la barra, canto rojo, barras de volumen y progreso en rojo y una entrada
+  con golpe (rebote corto).
+- **Ventanas, menús, Inicio, notificaciones y centro de control**: grafito con bordes duros, selección con velo rojo y
+  una barra roja al lado, separadores con tajo (rojo, hueco y trazo cian), líneas de velocidad casi invisibles de fondo;
+  en el Inicio, un tajo rojo en diagonal y las fichas se agrandan un poco al pasar el ratón. Fichas activas rojas con
+  texto blanco.
+- **Explorador de archivos**: carpetas inclinadas con la pestaña roja, sombra dura, trama de puntos y líneas de
+  velocidad; unidades como bloques inclinados con barras de energía (la del sistema, con sombra roja y rombo rojo).
+- **Terminal** (pieza «Consola del tema»): un perfil «Neo Mecha» en Windows Terminal con una consola de combate
+  (titular rojo, datos del equipo en columnas, indicador ▶ rojo en el símbolo del sistema), su esquema de colores con
+  cursor rojo y letra Cascadia Mono; PowerShell y Símbolo del sistema también toman el esquema. Se hace con un
+  *fragmento* de Windows Terminal (`%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\AzuraShell`): no se toca su
+  configuración y se quita solo al pasar a otro tema, al apagar la pieza o con «Restaurar Windows». La consola va como
+  orden en línea: no usa scripts `.ps1` ni cambia la directiva de ejecución.
+- **Widgets**: reloj digital, rendimiento, clima y calendario como paneles rectos de grafito (vienen apagados).
+- **Animaciones de ventanas**: al abrir, un tajo rojo cruza la ventana en diagonal con líneas de velocidad y la viñeta
+  entra de golpe con su sombra roja; al cerrar, la ventana se parte por la diagonal y las mitades salen despedidas;
+  minimizar y restaurar viajan al dock con líneas de velocidad. Solo formas planas: baratas de dibujar.
+- **Fondo «Mecha»** (`Azura\_build\wallpaper_mecha.py`, ilustración original generada por código): portada en dos
+  viñetas separadas por un corte diagonal. A la izquierda, la ciudad nocturna bajo la lluvia en tonos fríos (donde van
+  los íconos); a la derecha, un sol rojo enorme con trama de puntos, líneas de enfoque de manga, la ciudad en silueta y
+  el samurái mecánico en plano inclinado, con sombreado de anime (luz y sombra planas), contorno de tinta, filo blanco
+  y cimera en media luna.
+- **Cursores**: conjunto «Neo Mecha» (ver Cursores).
+- **Siempre oscuro** e **independiente**: el modo elegido se guarda para los demás temas, y aplicarlo, quitarlo o
+  pasar a otro tema no cambia nada de los demás.
+- **Si ya lo tenías aplicado** (primera versión, en cian): al actualizar, el color pasa solo al rojo; pulsa otra vez
+  «Aplicar tema» en Neo Mecha para que Windows tome el fondo, los cursores y la consola nuevos.
+- **Limitaciones**: el fondo es fijo (la lluvia está en la imagen, sin animaciones que gasten recursos); la consola se
+  ve en las ventanas nuevas de Windows Terminal y un esquema elegido por ti en un perfil manda sobre el del tema; el
+  perfil «Neo Mecha» no puede ponerse como predeterminado desde un fragmento: se elige en la flecha de pestaña nueva.
+
 ## Cursores
 
 Colección propia de 17 estados por conjunto (normal, texto, ocupado, segundo plano, precisión, escritura a mano,
@@ -391,6 +442,7 @@ espera es un aro con un arco de luz que gira y se alarga y acorta (14 fotogramas
 | Aurora | Neo Fluent | Grafito azul noche, contorno blanco fino y filete interior azul → violeta |
 | Cristal | Isla | Vidrio esmerilado blanco translúcido, contorno grafito, acento lavanda |
 | Cyan Nexus | Cyan Nexus | Dardo angular de pizarra translúcida, contorno azul hielo fino, filete interior cian y un resplandor mínimo |
+| Neo Mecha | Neo Mecha | Tajo rojo energético con contorno de tinta grueso y filo blanco; el anillo de espera pasa de rojo a cian |
 | Neón, Grafito, Coral | A elección | Cian luminoso con resplandor / carbón mate con ámbar / coral → durazno con ciruela |
 
 Los archivos se generan con `Azura\_build\cursors.py` (formas en `cursor_premium.py`). Los anteriores están en

@@ -75,7 +75,7 @@ internal static class ExplorerIcons
         if (!complete)
         {
             Directory.CreateDirectory(dir);
-            IconPack.WriteExplorerIcons(dir, Design.IsHud(s), Design.AccentColor(s), Design.IsIsla(s), Design.IsCumbre(s), Design.IsNexus(s));
+            IconPack.WriteExplorerIcons(dir, Design.IsHud(s), Design.AccentColor(s), Design.IsIsla(s), Design.IsCumbre(s), Design.IsNexus(s), Design.IsMecha(s));
         }
         return dir;
     }
@@ -244,7 +244,7 @@ internal static class ExplorerIcons
             if (apply)
             {
                 if (Directory.Exists(src)) Directory.Delete(src, true);
-                IconPack.WriteExplorerIcons(src, Design.IsHud(s), Design.AccentColor(s), Design.IsIsla(s), Design.IsCumbre(s), Design.IsNexus(s));
+                IconPack.WriteExplorerIcons(src, Design.IsHud(s), Design.AccentColor(s), Design.IsIsla(s), Design.IsCumbre(s), Design.IsNexus(s), Design.IsMecha(s));
             }
             var psi = new ProcessStartInfo(Environment.ProcessPath!, apply ? $"--iconos-sistema aplicar \"{src}\" {Variant(s)}" : "--iconos-sistema quitar")
             { UseShellExecute = true, Verb = "runas", WindowStyle = ProcessWindowStyle.Hidden };

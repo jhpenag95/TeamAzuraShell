@@ -83,7 +83,7 @@ internal static class Glass
         };
         bool on = s.SystemTransparency;
         // Cyan Nexus: cristal ahumado, nunca tan claro que pierda el contraste sobre ventanas o fondos claros
-        if (Design.IsNexus(s)) a = (Math.Max(a.win, 0.78), Math.Max(a.side, 0.55), Math.Max(a.bar, 0.72), Math.Max(a.dock, 0.80), 0.04);
+        if (Design.IsNexus(s) || Design.IsMecha(s)) a = (Math.Max(a.win, 0.78), Math.Max(a.side, 0.55), Math.Max(a.bar, 0.72), Math.Max(a.dock, 0.80), 0.04);
         if (!on) a = (1, 1, 1, 1, 0);
         bool dark = s.IsDarkNow();
         var baseWin = dark ? Color.FromRgb(0x0A, 0x15, 0x30) : Color.FromRgb(0xF2, 0xF6, 0xFD);
@@ -93,8 +93,9 @@ internal static class Glass
         else if (Design.IsIsla(s)) (baseWin, baseSide, baseDock) = Design.IslaBases(dark);
         else if (Design.IsCumbre(s)) (baseWin, baseSide, baseDock) = Design.CumbreBases(dark);
         else if (Design.IsNexus(s)) (baseWin, baseSide, baseDock) = Design.NexusBases();
+        else if (Design.IsMecha(s)) (baseWin, baseSide, baseDock) = Design.MechaBases();
         app["WindowTint"] = Brush(baseWin, a.win);
-        app["SidebarTint"] = on ? Brush(baseSide, a.side) : Brush(Design.IsHud(s) || Design.IsIsla(s) || Design.IsCumbre(s) || Design.IsNexus(s) ? baseSide : dark ? Color.FromRgb(0x10, 0x1C, 0x3A) : Color.FromRgb(0xE6, 0xEE, 0xFA), 1);
+        app["SidebarTint"] = on ? Brush(baseSide, a.side) : Brush(Design.IsHud(s) || Design.IsIsla(s) || Design.IsCumbre(s) || Design.IsNexus(s) || Design.IsMecha(s) ? baseSide : dark ? Color.FromRgb(0x10, 0x1C, 0x3A) : Color.FromRgb(0xE6, 0xEE, 0xFA), 1);
         var chrome = Design.Chrome(s, dark); // material de la barra, compartido con la isla dinámica
         app["TopBarTint"] = Brush(chrome.Tint, chrome.Clear ? 0 : chrome.TintAlpha);
         app["DockTint"] = Brush(baseDock, a.dock);

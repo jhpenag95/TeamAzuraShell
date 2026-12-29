@@ -11,10 +11,10 @@ public enum WindowLook { Personalizado, Glass, Mac }
 public enum CaptionStyle { Nativos, Azura, Cristal, Semaforo, Hud }
 
 /// <summary>Diseño general de Azura (dock, barra superior, Inicio, panel y botones).</summary>
-public enum UiDesign { Azura, Hud, Isla, Cumbre, Nexus }
+public enum UiDesign { Azura, Hud, Isla, Cumbre, Nexus, Mecha }
 
 public enum Backdrop { Ninguno = 1, Mica = 2, Acrylic = 3, MicaAlt = 4 }
-public enum CursorScheme { Windows, AzuraOscuro, AzuraClaro, SegunModo, Neon, Aurora, Cristal, Grafito, Coral, Cumbre, Nexus }
+public enum CursorScheme { Windows, AzuraOscuro, AzuraClaro, SegunModo, Neon, Aurora, Cristal, Grafito, Coral, Cumbre, Nexus, Mecha }
 public enum WallpaperKind { Imagen, Presentacion, Video }
 public enum SlideSource { MisImagenes, Azura, Todas }
 
@@ -66,6 +66,8 @@ public class Settings
     public string? AccentIsla { get; set; }        // color de énfasis elegido para el tema Isla
     public string? AccentCumbre { get; set; }      // color de énfasis elegido para el tema Cumbre
     public string? AccentNexus { get; set; }       // color de énfasis elegido para el tema Cyan Nexus
+    public string? AccentMecha { get; set; }       // color de énfasis elegido para el tema Neo Mecha
+    public bool ThemeTerminal { get; set; } = true; // consola del tema en Windows Terminal (Neo Mecha)
     public bool IslandEnabled { get; set; } = true; // isla superior del tema Isla
     // funciones de la isla (cada una se puede apagar por separado; apagada, su fuente ni siquiera se crea)
     public bool IslandMedia { get; set; } = true;          // centro multimedia: progreso, saltar, aviso de canción nueva
@@ -227,6 +229,10 @@ public class Settings
                 const string oldCyan = "#22D3EE";
                 if (string.Equals(s.AccentHud, oldCyan, StringComparison.OrdinalIgnoreCase)) s.AccentHud = null;
                 if (s.Design == UiDesign.Hud && string.Equals(s.Accent, oldCyan, StringComparison.OrdinalIgnoreCase)) s.Accent = AzuraShell.Core.Design.HudAccent;
+                // el primer Neo Mecha usaba el cian como principal; hoy el principal es el rojo energético
+                const string oldMecha = "#55C7E8";
+                if (string.Equals(s.AccentMecha, oldMecha, StringComparison.OrdinalIgnoreCase)) s.AccentMecha = null;
+                if (s.Design == UiDesign.Mecha && string.Equals(s.Accent, oldMecha, StringComparison.OrdinalIgnoreCase)) s.Accent = AzuraShell.Core.Design.MechaAccent;
                 return s;
             }
         }
@@ -245,7 +251,7 @@ public class Settings
     public bool IsDarkNow()
     {
         if (!ThemeActive) return ThemeService.SystemIsDark(); // Windows restaurado: Azura sigue el modo de Windows
-        if (Design == UiDesign.Nexus) return true; // Cyan Nexus es solo oscuro (el modo elegido se conserva para los demás temas)
+        if (Design is UiDesign.Nexus or UiDesign.Mecha) return true; // Cyan Nexus y Neo Mecha son solo oscuros (el modo elegido se conserva para los demás temas)
         if (Mode != ThemeMode.Automatico) return Mode == ThemeMode.Oscuro;
         int h = DateTime.Now.Hour;
         bool scheduled = LightFromHour < DarkFromHour ? !(h >= LightFromHour && h < DarkFromHour) : (h >= DarkFromHour && h < LightFromHour);

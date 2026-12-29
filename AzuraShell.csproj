@@ -60,6 +60,7 @@
     <EmbeddedResource Include="..\Azura\Sonidos\Azura\*.wav" LogicalName="snd/Azura/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\Azura\Cursores\Azura Cumbre\*.cur;..\Azura\Cursores\Azura Cumbre\*.ani" LogicalName="cur/Cumbre/%(Filename)%(Extension)" />
     <EmbeddedResource Include="..\Azura\Cursores\Azura Nexus\*.cur;..\Azura\Cursores\Azura Nexus\*.ani" LogicalName="cur/Nexus/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Cursores\Azura Mecha\*.cur;..\Azura\Cursores\Azura Mecha\*.ani" LogicalName="cur/Mecha/%(Filename)%(Extension)" />
   </ItemGroup>
 
 </Project>

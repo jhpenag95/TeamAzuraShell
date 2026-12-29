@@ -112,6 +112,36 @@ internal static class ThemeProfilesTest
         var back2 = JsonSerializer.Deserialize<Settings>(jsonN)!;
         Check("JSON: Nexus se guarda y se lee", back2.Design == UiDesign.Nexus && back2.Cursors == CursorScheme.Nexus);
 
+        // Neo Mecha: tema independiente, siempre oscuro, con color, fondo, cursores, tipografía y consola propios
+        var m = new Settings { ThemeActive = false, Mode = ThemeMode.Claro };
+        ThemeProfiles.Package(m, UiDesign.Nexus); m.ThemeActive = true;
+        m.Accent = "#22AAFF"; // color propio en Nexus
+        ThemeProfiles.Remember(m);
+        ThemeProfiles.Package(m, UiDesign.Mecha);
+        var mp = ThemeProfiles.Get(UiDesign.Mecha);
+        Check("Mecha: perfil propio en el selector", mp.Design == UiDesign.Mecha && mp.Name == "Neo Mecha" && ThemeProfiles.All.Count(p => p.Design == UiDesign.Mecha) == 1);
+        Check("Mecha: cian tecnológico, fondo, cursores y botones propios", m.Accent == Design.MechaAccent && m.WallpaperDark!.EndsWith("Azura-Mecha-Oscuro.jpg") && m.Cursors == CursorScheme.Mecha && m.CaptionButtons == CaptionStyle.Hud);
+        Check("Mecha: tipografía, marco y consola como piezas", mp.Has(ThemePart.Tipografia) && mp.Has(ThemePart.Marco) && mp.Has(ThemePart.Terminal) && m.ThemeFonts && m.ThemeTerminal);
+        Check("Mecha: la consola solo la trae Neo Mecha", ThemeProfiles.All.Where(p => p.Has(ThemePart.Terminal)).Select(p => p.Design).SequenceEqual(new[] { UiDesign.Mecha }));
+        Check("Mecha: siempre oscuro sin tocar el modo elegido", m.IsDarkNow() && m.Mode == ThemeMode.Claro);
+        m.Accent = "#33CCEE";
+        ThemeProfiles.Info(ThemePart.Terminal).Set(m, mp, false); // pieza apagada por el usuario (tema aplicado)
+        ThemeProfiles.Remember(m);
+        ThemeProfiles.Package(m, UiDesign.Nexus);
+        Check("Mecha → Nexus: vuelve el color de Nexus", m.Accent == "#22AAFF" && m.Design == UiDesign.Nexus);
+        ThemeProfiles.Remember(m);
+        ThemeProfiles.Package(m, UiDesign.Mecha);
+        Check("Nexus → Mecha: se recuerdan su color y su consola apagada", m.Accent == "#33CCEE" && !m.ThemeTerminal);
+        ThemeProfiles.Remember(m);
+        ThemeProfiles.Package(m, UiDesign.Azura);
+        ThemeProfiles.Reset(m, UiDesign.Mecha);
+        ThemeProfiles.Package(m, UiDesign.Mecha);
+        Check("Restablecer Mecha: vuelven el cian de fábrica y la consola", m.Accent == Design.MechaAccent && m.ThemeTerminal);
+        Check("Los cinco temas anteriores siguen en el selector", new[] { UiDesign.Cumbre, UiDesign.Azura, UiDesign.Hud, UiDesign.Isla, UiDesign.Nexus }.All(d => ThemeProfiles.All.Any(p => p.Design == d)));
+        var jsonM = JsonSerializer.Serialize(m);
+        var back3 = JsonSerializer.Deserialize<Settings>(jsonM)!;
+        Check("JSON: Mecha se guarda y se lee", back3.Design == UiDesign.Mecha && back3.Cursors == CursorScheme.Mecha);
+
         sb.AppendLine(fails == 0 ? "TODO OK" : $"{fails} FALLOS");
         return sb.ToString();
     }

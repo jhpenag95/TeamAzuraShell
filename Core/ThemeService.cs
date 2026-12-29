@@ -292,7 +292,7 @@ internal static class ThemeService
             CursorScheme.AzuraOscuro => "Oscuro",
             CursorScheme.AzuraClaro => "Claro",
             CursorScheme.SegunModo => dark ? "Oscuro" : "Claro",
-            var pack => pack.ToString(), // Neon, Aurora, Cristal, Grafito, Coral, Cumbre, Nexus (carpeta del mismo nombre)
+            var pack => pack.ToString(), // Neon, Aurora, Cristal, Grafito, Coral, Cumbre, Nexus, Mecha (carpeta del mismo nombre)
         });
     }
 }

@@ -397,8 +397,8 @@ public partial class Launcher : Window
     Brush Res(string k) => (Brush)FindResource(k);
 
     /// <summary>Temas de geometría precisa (Neo Fluent, Cyan Nexus): medidas compactas, líneas en vez de pastillas.</summary>
-    bool Angular => _style is "hud" or "nexus";
-    double RA => _style == "nexus" ? 3 : 5;
+    bool Angular => _style is "hud" or "nexus" or "mecha";
+    double RA => _style == "mecha" ? 2 : _style == "nexus" ? 3 : 5;
 
     void ComputeLook()
     {
@@ -421,6 +421,16 @@ public partial class Launcher : Window
                 _selBg = B(Design.WithA(_ac, .16));
                 _selBd = B(Design.WithA(_ac, .6));
                 _mark = B(_ac);
+                break;
+            case "mecha": // Neo Mecha (anime de acción): esquinas rectas, selección roja con borde duro; marca roja con trazo cian
+                _rTile = 0; _rSearch = 0; _hoverZoom = 1.04;
+                _hoverBg = B(Design.WithA(Design.MechaWhite, .06)); _hoverBd = B(Design.WithA(Design.MechaWhite, .28));
+                _selBg = B(Design.WithA(_ac, .22));
+                _selBd = B(_ac);
+                _mark = Frozen(new LinearGradientBrush(new GradientStopCollection
+                {
+                    new(_ac, 0), new(_ac, .78), new(Colors.Transparent, .78), new(Colors.Transparent, .84), new(Design.MechaCyan, .84), new(Design.MechaCyan, 1),
+                }, 0));
                 break;
             case "isla": // Isla: formas blandas y amplias, resaltado suave sin bordes
                 _rTile = 18; _rSearch = 24; _hoverZoom = 1.06;
@@ -458,6 +468,26 @@ public partial class Launcher : Window
                 var v = new RadialGradientBrush(Design.WithA(Design.NeoViolet, _dark ? .10 : .06), Design.WithA(Design.NeoViolet, 0)) { Center = new Point(1, 1), GradientOrigin = new Point(1, 1), RadiusX = .55, RadiusY = .5 };
                 g.Children.Add(new GeometryDrawing(a, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
                 g.Children.Add(new GeometryDrawing(v, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
+                return Frozen(new DrawingBrush(g) { Stretch = Stretch.Fill });
+            }
+            case "mecha":
+            {
+                // portada de anime: un tajo rojo en diagonal arriba a la derecha y líneas de velocidad tenues
+                var g = new DrawingGroup();
+                g.Children.Add(new GeometryDrawing(Brushes.Transparent, null, new RectangleGeometry(new Rect(0, 0, 1, 1))));
+                var slash = new StreamGeometry();
+                using (var x = slash.Open())
+                {
+                    x.BeginFigure(new Point(.78, 0), true, true);
+                    x.LineTo(new Point(1, 0), true, false);
+                    x.LineTo(new Point(1, .05), true, false);
+                    x.LineTo(new Point(.70, .30), true, false);
+                    x.LineTo(new Point(.62, .30), true, false);
+                }
+                g.Children.Add(new GeometryDrawing(B(Design.WithA(_ac, .10)), null, slash));
+                var pen = new Pen(B(Design.WithA(Design.MechaWhite, .035)), .0015);
+                for (int i = 0; i < 9; i++)
+                    g.Children.Add(new GeometryDrawing(null, pen, new LineGeometry(new Point(.05 + i * .11, 1), new Point(.45 + i * .11, 0))));
                 return Frozen(new DrawingBrush(g) { Stretch = Stretch.Fill });
             }
             case "nexus":
@@ -539,7 +569,7 @@ public partial class Launcher : Window
     Grid Avatar(double size)
     {
         var g = new Grid { Width = size, Height = size };
-        g.Children.Add(new Ellipse { Fill = Frozen(new LinearGradientBrush(Design.WithA(_ac, 1), Angular ? Design.NeoViolet : _style == "nexus" ? Design.NexusIce : Design.WithA(_ac, .7), 45)) });
+        g.Children.Add(new Ellipse { Fill = Frozen(new LinearGradientBrush(Design.WithA(_ac, 1), _style == "hud" ? Design.NeoViolet : _style == "nexus" ? Design.NexusIce : _style == "mecha" ? Design.MechaSteel : Design.WithA(_ac, .7), 45)) });
         var ini = new TextBlock { Foreground = Brushes.White, FontWeight = FontWeights.SemiBold, FontSize = size * .42, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
         var pic = new Ellipse { Visibility = Visibility.Collapsed };
         g.Children.Add(ini);
