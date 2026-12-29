@@ -480,6 +480,33 @@ espera es un aro con un arco de luz que gira y se alarga y acorta (14 fotogramas
 Los archivos se generan con `Azura\_build\cursors.py` (formas en `cursor_premium.py`). Los anteriores están en
 `Respaldos\cursores_anteriores`.
 
+## Carpetas nuevas con el ícono del tema
+
+- Sin permisos de administrador, Windows no deja cambiar el ícono general de las carpetas; Azura lo cambia carpeta por
+  carpeta (con su `desktop.ini`). Antes solo lo hacía con las carpetas que ya estaban en el escritorio al aplicar el
+  tema, así que una carpeta creada después salía amarilla.
+- Ahora Azura escucha los avisos de Windows del escritorio (sin revisar nada periódicamente): cada carpeta que se crea
+  o se trae al escritorio recibe al instante el ícono del tema activo, y al renombrarla lo conserva. Al cambiar de tema
+  todas se actualizan, y al quitar los íconos vuelven a su estado original (queda guardado en `iconos-respaldo.json`).
+- Las carpetas a las que el usuario les puso un ícono propio no se tocan.
+- **Fuera del escritorio** (Documentos, Descargas, otras unidades…) las carpetas nuevas toman el ícono del tema solo con
+  la opción «Íconos de todas las carpetas y unidades» activada, que pide permiso de administrador una vez. Escribir un
+  `desktop.ini` en cada carpeta de todo el disco sería invasivo, por eso no se hace.
+
+## Espacio de la barra superior
+
+- La barra reserva su franja como lo hace la barra de tareas de Windows: las ventanas maximizadas empiezan debajo.
+- **Guardia de la franja**: la reserva solo vale para las ventanas maximizadas. Muchas apps se abren en la última
+  posición que guardaron, y si esa posición tenía el borde superior en lo alto de la pantalla, quedaban debajo de la
+  barra. Ahora, cuando una ventana se abre, se activa, se restaura o se suelta tras moverla, Azura comprueba si invade
+  la franja y la baja justo debajo de la barra; si no cabe, la acorta. Una ventana maximizada que quede sobre la barra
+  se ajusta al área libre, y si Windows perdió la reserva se recupera en el momento, en vez de esperar a la revisión
+  periódica (~12 s).
+- No toca las ventanas a pantalla completa (videos, juegos, F11), ni menús, avisos o ventanas auxiliares. Para no
+  pelear con apps que se recolocan solas, ajusta cada ventana como mucho 3 veces por minuto.
+- **Limitación**: las apps que se ejecutan como administrador no se pueden mover desde Azura (Windows lo impide si
+  Azura no se ejecuta como administrador); a esas solo las protege la reserva de espacio.
+
 ## Centro de control (barra superior)
 
 Se abre con el ícono de red o de batería de la barra superior (o con la configuración rápida del dock). Todo lo que muestra es el estado real de Windows, y cada interruptor ejecuta la acción de verdad.

@@ -630,6 +630,10 @@ internal sealed class TopBar : Window
 
         _hooks.Add(Native.SetWinEventHook(Native.EVENT_SYSTEM_FOREGROUND, Native.EVENT_SYSTEM_FOREGROUND, IntPtr.Zero, _proc, 0, 0, Native.WINEVENT_OUTOFCONTEXT));
         _hooks.Add(Native.SetWinEventHook(0x800C, 0x800C /* NAMECHANGE */, IntPtr.Zero, _proc, 0, 0, Native.WINEVENT_OUTOFCONTEXT));
+        // guardia de la franja: ventanas que se abren, se restauran o se sueltan tras moverlas
+        _hooks.Add(Native.SetWinEventHook(Native.EVENT_OBJECT_SHOW, Native.EVENT_OBJECT_SHOW, IntPtr.Zero, _proc, 0, 0, Native.WINEVENT_OUTOFCONTEXT | Native.WINEVENT_SKIPOWNPROCESS));
+        _hooks.Add(Native.SetWinEventHook(0x000B, 0x000B /* MOVESIZEEND */, IntPtr.Zero, _proc, 0, 0, Native.WINEVENT_OUTOFCONTEXT | Native.WINEVENT_SKIPOWNPROCESS));
+        _hooks.Add(Native.SetWinEventHook(0x0017, 0x0017 /* MINIMIZEEND */, IntPtr.Zero, _proc, 0, 0, Native.WINEVENT_OUTOFCONTEXT | Native.WINEVENT_SKIPOWNPROCESS));
         OnForeground(Native.GetForegroundWindow());
 
         _clockTimer.Tick += (_, _) => UpdateClock();
@@ -777,6 +781,79 @@ internal sealed class TopBar : Window
         if (mi.rcWork.Top < mi.rcMonitor.Top + PixelHeight - 1) ReRegister();
     }
 
+    // ---------------------------------------------------------------- guardia de la franja de la barra
+    readonly Dictionary<IntPtr, (DateTime First, int Count)> _nudges = new();
+
+    /// <summary>
+    /// Revisa la ventana un instante después (cuando la app terminó de colocarla): si su borde superior queda bajo la
+    /// barra, se baja al área libre. Cubre lo que la reserva de espacio no cubre: ventanas no maximizadas que se abren
+    /// en una posición guardada con y = 0, y ventanas maximizadas mientras Windows había perdido la reserva.
+    /// </summary>
+    void KeepClearSoon(IntPtr h)
+    {
+        if (h == IntPtr.Zero || h == _h || !S.TopBarEnabled) return;
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(180) };
+        t.Tick += (_, _) => { t.Stop(); try { KeepClear(h); } catch { } };
+        t.Start();
+    }
+
+
+    void KeepClear(IntPtr h)
+    {
+        if (!_appBar || _fullscreen || Visibility != Visibility.Visible) return;
+        if (!Native.IsWindowVisible(h) || Native.IsIconic(h) || Native.GetAncestor(h, 2 /* GA_ROOT */) != h) return;
+        long st = Native.Style(h), ex = Native.ExStyle(h);
+        const long WS_CHILD = 0x40000000, WS_CAPTION = 0x00C00000, WS_THICKFRAME = 0x00040000;
+        if ((st & WS_CHILD) != 0 || (ex & Native.WS_EX_TOOLWINDOW) != 0 || (ex & Native.WS_EX_NOACTIVATE) != 0) return;
+        // solo ventanas de verdad: con barra de título o borde redimensionable (también las de marco propio, como Chrome)
+        if ((st & WS_CAPTION) != WS_CAPTION && (st & WS_THICKFRAME) == 0) return;
+        if (Native.ClassName(h) is "Shell_TrayWnd" or "Shell_SecondaryTrayWnd" or "Progman" or "WorkerW" or "Windows.UI.Core.CoreWindow"
+            or "XamlExplorerHostIslandWindow" or "TopLevelWindowForOverflowXamlIsland" or "NotifyIconOverflowWindow" or "ForegroundStaging") return;
+        if (Native.DwmGetWindowAttribute(h, 14 /* CLOAKED */, out int cloaked, 4) == 0 && cloaked != 0) return;
+        if (Native.MonitorFromWindow(h, 2 /* NEAREST */) != _monitor) return;
+
+        var mi = new MONITORINFO_TB { cbSize = Marshal.SizeOf<MONITORINFO_TB>() };
+        if (!GetMonitorInfoTB(_monitor, ref mi)) return;
+        var mon = mi.rcMonitor; var work = mi.rcWork;
+        if (work.Top < mon.Top + PixelHeight - 1)
+        {
+            // Windows perdió la reserva: se recupera ya (no a la siguiente revisión) y se vuelve a mirar la ventana
+            ReRegister();
+            KeepClearSoon(h);
+            return;
+        }
+        if (!Native.GetWindowRect(h, out var win)) return;
+        if (Native.DwmGetWindowAttribute(h, 9 /* EXTENDED_FRAME_BOUNDS */, out Native.RECT vis, Marshal.SizeOf<Native.RECT>()) != 0) vis = win;
+        if (vis.Top >= work.Top - 1) return; // no invade la franja
+        // pantalla completa (videos, juegos, F11): se respeta
+        if (vis.Left <= mon.Left && vis.Top <= mon.Top && vis.Right >= mon.Right && vis.Bottom >= mon.Bottom) return;
+        if (vis.Bottom <= mon.Top + 4 || vis.Right - vis.Left < 120 || vis.Bottom - vis.Top < 80) return; // fuera de la pantalla o diminuta
+
+        // sin pelear con apps que se recolocan solas: como mucho 3 ajustes por ventana y minuto
+        var now = DateTime.Now;
+        if (_nudges.TryGetValue(h, out var n) && (now - n.First).TotalSeconds < 60 && n.Count >= 3) return;
+        _nudges[h] = n.First == default || (now - n.First).TotalSeconds >= 60 ? (now, 1) : (n.First, n.Count + 1);
+        if (_nudges.Count > 200) _nudges.Clear();
+
+        const uint NOZORDER = 0x0004, NOACTIVATE = 0x0010, NOSIZE = 0x0001, NOOWNERZORDER = 0x0200;
+        int bl = vis.Left - win.Left, bt = vis.Top - win.Top, br = win.Right - vis.Right, bb = win.Bottom - vis.Bottom; // bordes invisibles
+        if (Native.IsZoomed(h))
+        {
+            // maximizada sobre la barra: se ajusta al área de trabajo
+            Native.SetWindowPos(h, IntPtr.Zero, work.Left - bl, work.Top - bt, (work.Right - work.Left) + bl + br, (work.Bottom - work.Top) + bt + bb, NOZORDER | NOACTIVATE | NOOWNERZORDER);
+            return;
+        }
+        int dy = work.Top - vis.Top, height = vis.Bottom - vis.Top;
+        if (vis.Bottom + dy > work.Bottom && (st & WS_THICKFRAME) != 0)
+        {
+            // no cabe al bajarla: se acorta para que quede entera entre la barra y el borde inferior
+            int newH = Math.Max(200, work.Bottom - work.Top);
+            Native.SetWindowPos(h, IntPtr.Zero, win.Left, work.Top - bt, win.Right - win.Left, Math.Min(height, newH) + bt + bb, NOZORDER | NOACTIVATE | NOOWNERZORDER);
+        }
+        else Native.SetWindowPos(h, IntPtr.Zero, win.Left, win.Top + dy, 0, 0, NOSIZE | NOZORDER | NOACTIVATE | NOOWNERZORDER);
+        DbgLog($"franja: {Native.ClassName(h)} bajada {dy}px");
+    }
+
     [StructLayout(LayoutKind.Sequential)] struct MONITORINFO_TB { public int cbSize; public Native.RECT rcMonitor, rcWork; public uint dwFlags; }
     [DllImport("user32.dll", EntryPoint = "GetMonitorInfoW")] static extern bool GetMonitorInfoTB(IntPtr m, ref MONITORINFO_TB mi);
 
@@ -821,6 +898,7 @@ internal sealed class TopBar : Window
     // ---------------------------------------------------------------- app activa
     void OnWinEvent(IntPtr hook, uint ev, IntPtr hwnd, int idObject, int idChild, uint thread, uint time)
     {
+        if (ev is Native.EVENT_SYSTEM_FOREGROUND or Native.EVENT_OBJECT_SHOW or 0x000B or 0x0017 && idObject == 0 && idChild == 0) KeepClearSoon(hwnd);
         if (ev == Native.EVENT_SYSTEM_FOREGROUND) OnForeground(hwnd);
         else if (hwnd == _fg && idObject == 0 && hwnd != IntPtr.Zero) _title.Text = TitleFor(hwnd);
     }

@@ -93,7 +93,17 @@ internal static class ExplorerIcons
     }
 
     // ---------------------------------------------------------------- sin administrador
+    static readonly object _gate = new();
+    static FileSystemWatcher? _desktopWatch;
+    static string? _variantDir;
+
     public static void ApplyUser(Settings s)
+    {
+        lock (_gate) ApplyUserLocked(s);
+        WatchDesktop();
+    }
+
+    static void ApplyUserLocked(Settings s)
     {
         Directory.CreateDirectory(UserDir);
         string dir0 = WriteVariant(UserDir, s);
@@ -121,27 +131,103 @@ internal static class ExplorerIcons
         try
         {
             string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
-            foreach (var d in Directory.GetDirectories(desk))
-            {
-                var attr = File.GetAttributes(d);
-                if ((attr & (FileAttributes.Hidden | FileAttributes.ReparsePoint)) != 0) continue;
-                string ini = Path.Combine(d, "desktop.ini");
-                if (!b.DesktopIni.ContainsKey(d) && File.Exists(ini))
-                {
-                    // si el usuario ya le puso un ícono propio, se respeta
-                    string txt = File.ReadAllText(ini);
-                    if (System.Text.RegularExpressions.Regex.IsMatch(txt, @"^\s*(IconResource|IconFile)\s*=", System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.IgnoreCase)) continue;
-                }
-                SetDesktopIni(b, d, Path.Combine(dir0, "folder.ico") + ",0");
-            }
+            foreach (var d in Directory.GetDirectories(desk)) TagDesktopFolder(b, d, dir0);
         }
         catch { }
+        _variantDir = dir0;
         Save(UserBackup, b);
         CleanOther(UserDir, Path.GetFileName(dir0));
         Refresh();
     }
 
+    /// <summary>Da a una carpeta del escritorio el ícono de carpeta del tema (salvo que tenga uno propio del usuario).</summary>
+    static bool TagDesktopFolder(Backup b, string d, string dir0)
+    {
+        try
+        {
+            if (!Directory.Exists(d)) return false;
+            var attr = File.GetAttributes(d);
+            if ((attr & (FileAttributes.Hidden | FileAttributes.ReparsePoint)) != 0) return false;
+            string ini = Path.Combine(d, "desktop.ini");
+            if (!b.DesktopIni.ContainsKey(d) && File.Exists(ini))
+            {
+                // si el usuario ya le puso un ícono propio, se respeta
+                string txt = File.ReadAllText(ini);
+                if (System.Text.RegularExpressions.Regex.IsMatch(txt, @"^\s*(IconResource|IconFile)\s*=", System.Text.RegularExpressions.RegexOptions.Multiline | System.Text.RegularExpressions.RegexOptions.IgnoreCase)) return false;
+            }
+            SetDesktopIni(b, d, Path.Combine(dir0, "folder.ico") + ",0");
+            return true;
+        }
+        catch { return false; }
+    }
+
+    /// <summary>
+    /// Las carpetas nuevas del escritorio reciben el ícono del tema al crearlas (o al traerlas desde otro sitio).
+    /// Sin administrador Windows no deja cambiar el ícono general de carpeta, y además en el escritorio, a tamaño
+    /// grande, Windows 11 dibuja su miniatura amarilla aunque ese ícono general esté cambiado.
+    /// Solo escucha avisos del sistema de archivos: no revisa nada periódicamente.
+    /// </summary>
+    static void WatchDesktop()
+    {
+        lock (_gate)
+        {
+            if (_desktopWatch != null || _variantDir == null) return;
+            try
+            {
+                string desk = Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory);
+                if (!Directory.Exists(desk)) return;
+                var w = new FileSystemWatcher(desk) { NotifyFilter = NotifyFilters.DirectoryName, IncludeSubdirectories = false, InternalBufferSize = 8192 };
+                w.Created += (_, e) => OnDesktopFolder(e.FullPath, null);
+                w.Renamed += (_, e) => OnDesktopFolder(e.FullPath, e.OldFullPath);
+                w.EnableRaisingEvents = true;
+                _desktopWatch = w;
+            }
+            catch { }
+        }
+    }
+
+    static void StopWatchDesktop()
+    {
+        lock (_gate) { try { _desktopWatch?.Dispose(); } catch { } _desktopWatch = null; _variantDir = null; }
+    }
+
+    static void OnDesktopFolder(string path, string? oldPath)
+    {
+        // un instante de margen: la carpeta recién creada (o movida) termina de asentarse
+        Task.Delay(300).ContinueWith(_ =>
+        {
+            try
+            {
+                lock (_gate)
+                {
+                    if (_desktopWatch == null || _variantDir == null || !Directory.Exists(path)) return;
+                    var b = Load(UserBackup) ?? new Backup();
+                    if (oldPath != null && b.DesktopIni.Remove(oldPath, out var prev))
+                    {
+                        // renombrada: su desktop.ini viajó con ella; el respaldo sigue la nueva ruta
+                        b.DesktopIni[path] = prev;
+                        if (b.ReadOnlyAdded.Remove(oldPath)) b.ReadOnlyAdded.Add(path);
+                        Save(UserBackup, b);
+                        return;
+                    }
+                    if (b.DesktopIni.ContainsKey(path) || !TagDesktopFolder(b, path, _variantDir)) return;
+                    Save(UserBackup, b);
+                }
+                SHChangeNotifyPath(0x00002000 /* SHCNE_UPDATEITEM */, 0x0005 | 0x2000 /* SHCNF_PATHW | FLUSHNOWAIT */, path, IntPtr.Zero);
+            }
+            catch { }
+        });
+    }
+
+    [DllImport("shell32.dll", CharSet = CharSet.Unicode, EntryPoint = "SHChangeNotify")] static extern void SHChangeNotifyPath(int eventId, uint flags, string item1, IntPtr item2);
+
     public static void RemoveUser()
+    {
+        StopWatchDesktop();
+        lock (_gate) RemoveUserLocked();
+    }
+
+    static void RemoveUserLocked()
     {
         var b = Load(UserBackup);
         if (b == null) return;
