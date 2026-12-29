@@ -230,8 +230,16 @@ public class Settings
     /// se usa la última copia buena (settings.bak.json) en lugar de los valores por defecto: así el tema elegido
     /// no se pierde ni se sobrescribe con el predeterminado. El archivo dañado se conserva aparte para revisarlo.
     /// </summary>
+    /// <summary>
+    /// Solo un proceso que leyó la configuración puede guardarla. Los procesos auxiliares (guardián del dock,
+    /// «--salir», una segunda instancia) tienen en memoria los valores de fábrica: si guardaran, borrarían el tema
+    /// del usuario (pasó al apagar el equipo: el guardián escribió los valores por defecto).
+    /// </summary>
+    static bool _loadedHere;
+
     public static Settings Load()
     {
+        _loadedHere = true;
         if (TryRead(FilePath) is { } s) { LoadedFrom = "settings.json"; return Validate(s); }
         bool broken = File.Exists(FilePath);
         if (broken) try { File.Copy(FilePath, Path.Combine(Dir, $"settings.danado-{DateTime.Now:yyyyMMdd-HHmmss}.json"), true); } catch { }
@@ -293,6 +301,7 @@ public class Settings
     /// </summary>
     public void Save()
     {
+        if (!_loadedHere && DirOverride == null) return;
         lock (_saveLock)
         {
             Directory.CreateDirectory(Dir);

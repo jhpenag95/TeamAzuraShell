@@ -219,6 +219,14 @@ public partial class App : System.Windows.Application
             return;
         }
 #if DEBUG
+        if (e.Args.Contains("--prueba-guardar-sin-leer"))
+        {
+            // como el guardián: intenta guardar sin haber leído la configuración (no debe escribir nada)
+            base.OnStartup(e);
+            try { Settings.Save(); } catch { }
+            Shutdown();
+            return;
+        }
         if (e.Args.Length >= 2 && e.Args[0] == "--prueba-persistencia")
         {
             // persistencia del tema en una carpeta temporal: no toca settings.json ni aplica nada a Windows
@@ -372,6 +380,7 @@ public partial class App : System.Windows.Application
             System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
 
         base.OnStartup(e);
+        _isMain = true;
         Settings = Settings.Load();
         Core.Boot.Mark($"ajustes ({Settings.LoadedFrom}): " + (Settings.ThemeActive ? $"tema {ThemeProfiles.Get(Settings.Design).Name}, {(Settings.IsDarkNow() ? "oscuro" : "claro")}" : "sin tema"));
         try { Assets.Extract(); } catch (Exception ex) { Log(ex); }
@@ -924,14 +933,19 @@ public partial class App : System.Windows.Application
     }
 
     bool _sessionEnding;
+    bool _isMain; // instancia principal: la única que lee y guarda la configuración
 
     protected override void OnSessionEnding(SessionEndingCancelEventArgs e)
     {
         _sessionEnding = true;
         // al apagar, reiniciar o cerrar sesión: el último estado queda en disco y en el tema guardado de Windows,
-        // que es lo que Windows vuelve a cargar en el próximo inicio
-        try { Settings?.Save(); } catch (Exception ex) { Log(ex); }
-        try { Core.WindowsThemeFile.Sync(); } catch { }
+        // que es lo que Windows vuelve a cargar en el próximo inicio. Solo la instancia principal (la que leyó la
+        // configuración): el guardián del dock y los demás procesos auxiliares no guardan nada.
+        if (_isMain)
+        {
+            try { Settings.Save(); } catch (Exception ex) { Log(ex); }
+            try { Core.WindowsThemeFile.Sync(); } catch { }
+        }
         base.OnSessionEnding(e);
     }
 
