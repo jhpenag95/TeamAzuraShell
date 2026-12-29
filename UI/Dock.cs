@@ -82,7 +82,7 @@ internal sealed class DockController : IDisposable
         _app = app;
         _showProc = OnTaskbarShown;
         _burst.Tick += (_, _) => BurstTick();
-        _tracker.Changed += () => _icons?.Rebuild();
+        _tracker.Changed += () => _icons?.RefreshWindows();
         _peek.Tick += (_, _) =>
         {
             if (Shell.TaskbarIsForeground()) { _peekMisses = 0; return; }
@@ -681,8 +681,58 @@ internal sealed class DockIcons : Window
     }
 
     // ---------------------------------------------------------------- construcción
+    /// <summary>
+    /// Cambiaron las ventanas abiertas (foco, minimizar, abrir, cerrar). Si los íconos siguen siendo los mismos, solo
+    /// se actualizan sus ventanas y su indicador, sin recrear nada: antes se reconstruía todo el dock en cada cambio
+    /// de foco y los íconos perdían el aumento de la lupa con el puntero encima, se movían bajo el puntero y el clic
+    /// siguiente caía en el vecino o en un hueco. Si cambia qué íconos hay, se reconstruye y la lupa se recupera.
+    /// </summary>
+    public void RefreshWindows()
+    {
+        var s = _c.Settings;
+        var groups = _tracker.Groups.ToList();
+        var plan = new List<(Kind Kind, PinnedApp? Pin, AppGroup? Group)>();
+        foreach (var pin in s.Pinned.ToList())
+        {
+            var g = groups.FirstOrDefault(pin.Matches);
+            if (g != null) groups.Remove(g);
+            plan.Add((Kind.Pinned, pin, g));
+        }
+        if (s.DockShowRunning) foreach (var g in groups) plan.Add((Kind.Running, null, g));
+
+        var cur = _items.Where(i => i.Kind is Kind.Pinned or Kind.Running).ToList();
+        bool same = cur.Count == plan.Count && cur.Zip(plan).All(p =>
+            p.First.Kind == p.Second.Kind && p.First.Pin == p.Second.Pin &&
+            (p.First.Group == null) == (p.Second.Group == null) && p.First.Group?.Key == p.Second.Group?.Key);
+        if (!same)
+        {
+            bool hovering = IsMouseOver && !double.IsNaN(_mouseX);
+            Rebuild();
+            // con el puntero encima, la lupa se recupera en cuanto la fila nueva está medida (sin salto bajo el puntero)
+            if (hovering)
+                Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => { if (IsMouseOver) Magnify(Mouse.GetPosition(this).X); });
+            return;
+        }
+        foreach (var (it, p) in cur.Zip(plan))
+        {
+            it.Group = p.Group;
+            UpdateDot(it);
+        }
+    }
+
+    /// <summary>Indicador según el estado real: abierta (punto), al frente (pleno; Neo Fluent: píldora larga), todo minimizado (tenue).</summary>
+    void UpdateDot(Item it)
+    {
+        if (it.Dot is not { } dot) return;
+        var g = it.Group;
+        dot.Opacity = g == null ? 0 : g.AllMinimized ? (Mac ? 0.45 : 0.3) : Mac || g.HasForeground ? 1 : 0.55;
+        if (Hud && dot is Rectangle r) r.Width = g?.HasForeground == true ? 16 : 7;
+    }
+
+    int _rebuilds;
     public void Rebuild()
     {
+        _rebuilds++;
         var s = _c.Settings;
         _items.Clear();
         _row.Children.Clear();
@@ -790,10 +840,8 @@ internal sealed class DockIcons : Window
                         : new Ellipse { Width = 5, Height = 5, Fill = Brushes.White, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 2, 0, 0),
                                         Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Design.AccentColor(_c.Settings), BlurRadius = 8, ShadowDepth = 0, Opacity = 1 } };
             if (Design.IsIsla(_c.Settings)) dot.SetResourceReference(Shape.FillProperty, "Accent");
-            bool running = it.Group != null;
-            // abierta (punto), al frente (punto pleno; en Neo Fluent, píldora larga), todo minimizado (punto tenue)
-            dot.Opacity = !running ? 0 : it.Group!.AllMinimized ? (Mac ? 0.45 : 0.3) : Mac || it.Group.HasForeground ? 1 : 0.55;
             it.Dot = dot;
+            UpdateDot(it);
             var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Bottom, Margin = Mac ? new Thickness(2.5, 0, 2.5, 0) : new Thickness(4, 0, 4, 0) };
             icon.Width = icon.Height = it.Kind == Kind.Tray ? size * 0.62 : size;
             icon.HorizontalAlignment = HorizontalAlignment.Center;
@@ -1244,7 +1292,7 @@ internal sealed class DockIcons : Window
     Item? TestFind(string name) => _items.FirstOrDefault(i => i.Kind is Kind.Pinned or Kind.Running &&
         ((i.Group?.ExePath ?? i.Pin?.Target ?? "").Contains(name, StringComparison.OrdinalIgnoreCase) || i.Name.Contains(name, StringComparison.OrdinalIgnoreCase)));
     public void TestClick(string name) { if (TestFind(name) is { } it) AppClick(it); }
-    public string TestState() => string.Join("\n", _items.Where(i => i.Kind is Kind.Pinned or Kind.Running).Select(i =>
+    public string TestState() => $"reconstrucciones={_rebuilds}\n" + string.Join("\n", _items.Where(i => i.Kind is Kind.Pinned or Kind.Running).Select(i =>
         $"{i.Name}|{(i.Group == null ? "cerrada" : string.Join(",", i.Group.Windows.Select(w => $"{w.Handle.ToInt64():x}{(w.Minimized ? "m" : "")}")))}|fg={i.Group?.HasForeground}|punto={i.Dot?.Opacity:0.##}"));
 #endif
 

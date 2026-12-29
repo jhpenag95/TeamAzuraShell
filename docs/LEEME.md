@@ -358,6 +358,27 @@ espera es un aro con un arco de luz que gira y se alarga y acorta (14 fotogramas
 Los archivos se generan con `Azura\_build\cursors.py` (formas en `cursor_premium.py`). Los anteriores están en
 `Respaldos\cursores_anteriores`.
 
+## Centro de control (barra superior)
+
+Se abre con el ícono de red o de batería de la barra superior (o con la configuración rápida del dock). Todo lo que muestra es el estado real de Windows, y cada interruptor ejecuta la acción de verdad.
+
+- **Estados**: encendido (color de énfasis), apagado, **en curso** (el ícono pulsa y dice «Activando…», «Desactivando…» o «Conectando…»; mientras tanto no acepta más clics), **error** (el motivo en rojo durante unos segundos, por ejemplo «Está activado el modo avión» o «Contraseña incorrecta») y **no disponible** (atenuado, con el motivo). Cada orden espera a Windows como mucho 12 s.
+- **Wi-Fi**: activar o desactivar; el chevrón despliega las redes disponibles (con señal, candado, «Guardada», «Conectada»). Clic en una red guardada o abierta: se conecta. En una protegida nueva: aparece el campo de contraseña (Intro conecta, Esc cancela). La red actual tiene «Desconectar». La lista aparece al instante con las redes que Windows ya conoce, y una búsqueda nueva («Buscando redes…», el botón gira) la actualiza a los pocos segundos; el botón de recargar repite la búsqueda.
+- **Bluetooth**: activar o desactivar; el chevrón despliega los dispositivos vinculados con su estado real (conectado o no).
+- **Modo avión**: el interruptor del sistema, el mismo del panel de Windows (antes se apagaban las radios una por una).
+- **Zona Wi-Fi** (zona con cobertura inalámbrica): se inicia y se detiene de verdad cuando el equipo y la conexión lo permiten; si no, dice por qué.
+- **Pantalla y sonido**: deslizadores de brillo (solo en pantallas que lo admiten) y volumen. El chevrón de Sonido despliega las salidas de audio y permite elegir la que se usa.
+- **Batería**: porcentaje y carga en el pie; al pulsarlo, la sección con el estado, el tiempo restante y el ahorro de energía.
+- **Modo oscuro, Proyectar, Luz nocturna, Accesibilidad**: como antes. El clic derecho en cualquier control abre su configuración de Windows.
+- **Sincronizado con Windows**: si cambias algo desde la configuración de Windows, el teclado o otra app mientras el panel está abierto, el panel se actualiza solo (avisos de radios, red, energía y audio; el brillo se relee cada 1,5 s solo mientras el panel está abierto).
+- **Cómo funciona**: radios (Windows.Devices.Radios), redes y conexión Wi-Fi (Windows.Devices.WiFi y wlanapi para las redes guardadas), dispositivos Bluetooth (Windows.Devices.Bluetooth), modo avión (gestor de radios de Windows), zona con cobertura (Windows.Networking.NetworkOperators), salidas de audio (Core Audio y la directiva de audio de Windows), batería y ahorro (Windows.System.Power), brillo (WMI). No se simula ningún estado ni dispositivo.
+- **Limitaciones** (Windows no deja que las apps lo hagan):
+  - conectar o vincular dispositivos Bluetooth: al pulsar un dispositivo se abre la configuración de Bluetooth de Windows;
+  - activar el ahorro de energía y la luz nocturna: se muestran y se abren en la configuración;
+  - ver las redes Wi-Fi requiere el permiso de ubicación de Windows para apps de escritorio; si falta, el panel lo dice y ofrece abrir ese permiso;
+  - redes de empresa (802.1X, certificados): se conectan desde la configuración de Windows.
+- **Probado en este equipo**: lectura de radios, modo avión, 33 redes, zona con cobertura, salida de audio, batería y brillo; encendido y apagado real del Bluetooth (desde el panel y desde fuera, con el panel abierto). Sin probar en real, para no dejar el equipo sin conexión: apagar el Wi-Fi, el modo avión, conectar a otra red y la zona con cobertura.
+
 ## Ocultación automática del dock
 
 - **Cuándo se oculta**: cuando una ventana de otra app ocupa o se acerca a la zona del dock (maximizada, arrastrada encima o redimensionada hasta ahí) y cuando la app activa está en pantalla completa (juegos, videos). Se desliza hacia abajo y, al terminar, sus ventanas se ocultan de verdad: no quedan capas invisibles que atrapen clics.
@@ -378,6 +399,7 @@ Los archivos se generan con `Azura\_build\cursors.py` (formas en `cursor_premium
   - **al frente con varias ventanas** → cada clic pasa a la siguiente (también a las minimizadas) sin repetir; clic derecho → «Minimizar todas» o elegir una por su título;
   - mientras una orden se anima (restaurar o minimizar), otro clic sobre esa app no la duplica.
 - **Indicadores**: punto bajo cada app abierta; la app al frente, con el punto pleno (Neo Fluent: píldora larga); con todas sus ventanas minimizadas, punto tenue. Se actualizan con los avisos de Windows (unos 60 ms).
+- **Íconos estables bajo el puntero**: al cambiar el foco, minimizar o restaurar, el dock solo actualiza las ventanas y el indicador de cada ícono, sin recrearlos. Antes se reconstruía entero en cada cambio de foco: con la lupa activa, los íconos perdían el aumento y se movían bajo el puntero, y el clic siguiente caía en el ícono vecino o en un hueco. Solo se reconstruye cuando aparece o desaparece un ícono (abrir o cerrar una app), y entonces la lupa se recupera al instante.
 - **Ventanas reales**: el dock sigue cada ventana por su identificador. Si una app cambia una ventana por otra (pantalla de carga → ventana principal), el ícono pasa a la nueva; antes podía seguir apuntando a la ya cerrada y el clic no hacía nada.
 - **Traer al frente** respeta las reglas de Windows: el clic en el dock es la última entrada del usuario, así que basta pedirlo; si Windows lo niega, se reintenta con un toque de Alt y, por último, compartiendo la entrada con la ventana actual. **Minimizar** se comprueba: si la app no obedece la orden (colgada, o abierta como administrador, cuando Windows bloquea el mensaje), se minimiza directamente.
 - **Limitación**: con apps abiertas como administrador, Windows puede bloquear algunas órdenes de un programa sin permisos de administrador (como Azura). No se pudo probar aquí porque abrir una app como administrador pide confirmación de UAC.

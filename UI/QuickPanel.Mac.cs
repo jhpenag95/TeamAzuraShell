@@ -53,8 +53,9 @@ public sealed partial class QuickPanel
 
         _macBody = new StackPanel();
         _macBody.Children.Add(_macTop);
+        _macBody.Children.Add(_sectionHost);
         _macBody.Children.Add(Spaced(_macBriModule));
-        _macBody.Children.Add(Spaced(Module(Labeled("Sonido", _macVol))));
+        _macBody.Children.Add(Spaced(Module(Labeled("Sonido", _macVol, Chevron(CcSection.Sound, persistent: true)))));
         _macBody.Children.Add(Spaced(_macMedia));
         _macBody.Children.Add(_macSmall);
         _macBody.Children.Add(MacFooter());
@@ -86,13 +87,8 @@ public sealed partial class QuickPanel
         if (b != null) _macBri!.Value = b.Value;
         _updating = false;
         UpdateMedia();
-        await BuildMacTiles();
-    }
-
-    async Task LaterMac()
-    {
-        await Task.Delay(600);
-        if (IsLoaded) await BuildMacTiles();
+        await ReadAll();
+        RenderTiles();
     }
 
     // ---------------------------------------------------------------- módulos
@@ -109,14 +105,25 @@ public sealed partial class QuickPanel
         };
     }
 
-    static FrameworkElement Labeled(string title, FrameworkElement content)
+    static FrameworkElement Labeled(string title, FrameworkElement content, FrameworkElement? right = null)
     {
-        var t = new TextBlock { Text = title, FontSize = 12.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(2, 0, 0, 8) };
-        return new StackPanel { Children = { t, content } };
+        var t = new TextBlock { Text = title, FontSize = 12.5, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center };
+        var head = new DockPanel { Margin = new Thickness(2, right == null ? 0 : -4, right == null ? 0 : -4, right == null ? 8 : 4) };
+        if (right != null) { DockPanel.SetDock(right, System.Windows.Controls.Dock.Right); head.Children.Add(right); }
+        head.Children.Add(t);
+        return new StackPanel { Children = { head, content } };
     }
 
     /// <summary>Interruptor circular: del color de énfasis encendido, gris translúcido apagado.</summary>
-    Border Circle(string glyph, bool on, double size = 30)
+    Border Circle(string glyph, bool on, double size = 30, CcPhase phase = CcPhase.Off)
+    {
+        var c0 = CircleCore(glyph, on, size);
+        if (phase == CcPhase.Busy) Pulse(c0.Child);
+        if (phase == CcPhase.Unavailable) c0.Opacity = 0.45;
+        return c0;
+    }
+
+    Border CircleCore(string glyph, bool on, double size)
     {
         bool d = Dark;
         if (Design.IsCumbre(((App)Application.Current).Settings))
@@ -140,41 +147,67 @@ public sealed partial class QuickPanel
         return c;
     }
 
-    /// <summary>Fila con interruptor circular y nombre: el círculo cambia el estado, el nombre abre su configuración.</summary>
-    FrameworkElement ToggleRow(string glyph, string name, string sub, bool on, Func<Task>? toggle, string? settings)
+    /// <summary>
+    /// Fila con interruptor circular: el círculo da la orden real; el nombre abre su sección (redes, dispositivos) o
+    /// su configuración. Muestra el estado verdadero, «Activando…» mientras Windows aplica el cambio y el error en rojo.
+    /// </summary>
+    FrameworkElement ToggleRow(CcKind? kind, string glyph, string name, Func<Task>? toggle, string? settings, CcSection? section = null, string staticSub = "", bool staticOn = false)
     {
-        var circle = Circle(glyph, on);
-        circle.ToolTip = toggle != null ? (on ? $"Desactivar {name}" : $"Activar {name}") : name;
+        var it = kind is { } k ? _cc[k] : null;
+        var phase = it?.Phase ?? (staticOn ? CcPhase.On : CcPhase.Off);
+        bool on = (it?.On ?? staticOn) && phase != CcPhase.Error;
+        bool unavailable = phase == CcPhase.Unavailable;
+        var circle = Circle(glyph, on, 30, phase);
+        circle.ToolTip = unavailable ? it?.Detail : toggle != null ? (on ? $"Desactivar {name}" : $"Activar {name}") : name;
+        if (unavailable) circle.Cursor = Cursors.Arrow;
         circle.MouseLeftButtonUp += async (_, e) =>
         {
             e.Handled = true;
+            if (unavailable) return;
             if (toggle != null) await toggle();
             else if (settings != null) { OpenUri(settings); CloseAnimated(); }
         };
-        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 0, 0), Background = Brushes.Transparent, Cursor = settings != null ? Cursors.Hand : null };
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 0, 0), Background = Brushes.Transparent, Cursor = section != null || settings != null ? Cursors.Hand : null };
         text.Children.Add(new TextBlock { Text = name, FontSize = 12.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-        if (sub != "") text.Children.Add(Sub(sub, 11));
-        if (settings != null) text.MouseLeftButtonUp += (_, _) => { OpenUri(settings); CloseAnimated(); };
+        var sub = kind is { } kk ? StateText(kk, 11) : Sub(staticSub, 11);
+        if (sub.Text != "") text.Children.Add(sub);
+        text.MouseLeftButtonUp += (_, _) =>
+        {
+            if (section is { } sec && !unavailable) ToggleSection(sec);
+            else if (settings != null) { OpenUri(settings); CloseAnimated(); }
+        };
         var row = new DockPanel { Margin = new Thickness(0, 3, 0, 3) };
         DockPanel.SetDock(circle, System.Windows.Controls.Dock.Left);
         row.Children.Add(circle);
+        if (section is { } s2 && !unavailable)
+        {
+            var chev = Chevron(s2);
+            chev.Margin = new Thickness(2, 0, -6, 0);
+            DockPanel.SetDock(chev, System.Windows.Controls.Dock.Right);
+            row.Children.Add(chev);
+        }
         row.Children.Add(text);
         return row;
     }
 
-    /// <summary>Módulo pequeño cuadrado (fila inferior): solo el ícono, en un círculo, con su nombre debajo.</summary>
-    FrameworkElement Small(string glyph, string name, bool on, Func<Task>? toggle, string? settings)
+    /// <summary>Módulo pequeño cuadrado (fila inferior): el ícono en un círculo con su nombre debajo y su estado.</summary>
+    FrameworkElement Small(CcKind? kind, string glyph, string name, Func<Task>? toggle, string? settings)
     {
-        var circle = Circle(glyph, on, 32);
+        var it = kind is { } k ? _cc[k] : null;
+        var phase = it?.Phase ?? CcPhase.Off;
+        bool unavailable = phase == CcPhase.Unavailable;
+        var circle = Circle(glyph, (it?.On ?? false) && phase != CcPhase.Error, 32, phase);
         circle.IsHitTestVisible = false;
         var label = new TextBlock { Text = name, FontSize = 10, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.NoWrap, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(0, 5, 0, 0) };
+        if (phase == CcPhase.Error) label.Foreground = ErrBrush;
         var m = Module(new StackPanel { Children = { circle, label } });
         m.Padding = new Thickness(1, 9, 1, 7);
         m.Margin = new Thickness(4, 0, 4, 0);
-        m.Cursor = Cursors.Hand;
-        m.ToolTip = name;
+        m.Cursor = unavailable ? Cursors.Arrow : Cursors.Hand;
+        m.ToolTip = it == null ? name : phase == CcPhase.Error ? $"{name}: {it.Error}" : $"{name}: {it.Detail}";
         m.MouseLeftButtonUp += async (_, _) =>
         {
+            if (unavailable) return;
             if (toggle != null) await toggle();
             else if (settings != null) { OpenUri(settings); CloseAnimated(); }
         };
@@ -182,40 +215,23 @@ public sealed partial class QuickPanel
         return m;
     }
 
-    async Task BuildMacTiles()
+    void BuildMacTiles()
     {
-        var wifi = await QuickControls.GetRadio(RadioKind.WiFi);
-        var bt = await QuickControls.GetRadio(RadioKind.Bluetooth);
-        bool air = await QuickControls.GetAirplane();
-        var net = await Task.Run(Network.Get);
-        bool dark = Dark;
-
+        ClearTileChevrons();
         // conectividad: Wi-Fi, Bluetooth y modo avión en un mismo módulo, como en Mac
         var conn = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        if (wifi != null)
-            conn.Children.Add(ToggleRow("\uE701", "Wi-Fi", wifi.Value ? (net.Kind == NetKind.Wifi ? net.Name ?? "Conectado" : "Sin conexión") : "Desactivado", wifi.Value,
-                async () => { await QuickControls.SetRadio(RadioKind.WiFi, !(wifi ?? false)); await LaterMac(); }, "ms-settings:network-wifi"));
-        else
-            conn.Children.Add(ToggleRow("\uE839", "Red", net.Kind == NetKind.None ? "Sin conexión" : net.Name ?? "Conectado", net.Kind != NetKind.None, null, "ms-settings:network"));
-        if (bt != null)
-            conn.Children.Add(ToggleRow("\uE702", "Bluetooth", bt.Value ? "Activado" : "Desactivado", bt.Value,
-                async () => { await QuickControls.SetRadio(RadioKind.Bluetooth, !(bt ?? false)); await LaterMac(); }, "ms-settings:bluetooth"));
-        conn.Children.Add(ToggleRow("\uE709", "Modo avión", air ? "Activado" : "Desactivado", air,
-            async () => { await QuickControls.SetAirplane(!air); await LaterMac(); }, "ms-settings:network-airplanemode"));
+        if (_cc[CcKind.Wifi].Phase == CcPhase.Unavailable && _net.Kind != NetKind.None)
+            conn.Children.Add(ToggleRow(null, "\uE839", "Red", null, "ms-settings:network", null, _net.Name ?? "Conectado", true));
+        else conn.Children.Add(ToggleRow(CcKind.Wifi, "\uE701", "Wi-Fi", ToggleWifi, "ms-settings:network-wifi", CcSection.Wifi));
+        conn.Children.Add(ToggleRow(CcKind.Bluetooth, "\uE702", "Bluetooth", ToggleBluetooth, "ms-settings:bluetooth", CcSection.Bluetooth));
+        conn.Children.Add(ToggleRow(CcKind.Airplane, "\uE709", "Modo avión", ToggleAirplane, "ms-settings:network-airplanemode"));
 
         var right = new Grid();
         right.RowDefinitions.Add(new RowDefinition());
         right.RowDefinitions.Add(new RowDefinition { Height = new GridLength(8) });
         right.RowDefinitions.Add(new RowDefinition());
-        var darkMod = Module(ToggleRow("\uE793", "Modo oscuro", dark ? "Activado" : "Desactivado", dark, () =>
-        {
-            _app.Settings.Mode = dark ? ThemeMode.Claro : ThemeMode.Oscuro;
-            _app.Settings.Save();
-            _app.ApplyMode(force: true);
-            CloseAnimated(); // los colores del panel cambian por completo
-            return Task.CompletedTask;
-        }, null));
-        var proj = Module(ToggleRow("\uEC15", "Proyectar", "Otra pantalla", false, () => { CloseAll(); Shell.WinKey((byte)'K'); return Task.CompletedTask; }, null));
+        var darkMod = Module(ToggleRow(CcKind.Dark, "\uE793", "Modo oscuro", ToggleDark, null));
+        var proj = Module(ToggleRow(null, "\uEC15", "Proyectar", () => { CloseAll(); Shell.WinKey((byte)'K'); return Task.CompletedTask; }, null, null, "Otra pantalla"));
         darkMod.VerticalAlignment = proj.VerticalAlignment = VerticalAlignment.Stretch;
         right.Children.Add(darkMod);
         Grid.SetRow(proj, 2);
@@ -227,12 +243,11 @@ public sealed partial class QuickPanel
         Grid.SetColumn(right, 2);
         _macTop.Children.Add(right);
 
-        bool saver = QuickControls.EnergySaverOn();
         _macSmall!.Children.Clear();
-        _macSmall.Children.Add(Small("\uE708", "Luz nocturna", false, null, "ms-settings:nightlight"));
-        _macSmall.Children.Add(Small("\uEBC0", "Ahorro", saver, null, "ms-settings:batterysaver"));
-        _macSmall.Children.Add(Small("\uE776", "Accesibilidad", false, null, "ms-settings:easeofaccess"));
-        _macSmall.Children.Add(Small("\uE704", "Zona Wi-Fi", false, null, "ms-settings:network-mobilehotspot"));
+        _macSmall.Children.Add(Small(CcKind.Hotspot, "\uE704", "Zona Wi-Fi", ToggleHotspot, "ms-settings:network-mobilehotspot"));
+        _macSmall.Children.Add(Small(CcKind.Saver, "\uEBC0", "Ahorro", null, "ms-settings:batterysaver"));
+        _macSmall.Children.Add(Small(null, "\uE708", "Luz nocturna", null, "ms-settings:nightlight"));
+        _macSmall.Children.Add(Small(null, "\uE776", "Accesibilidad", null, "ms-settings:easeofaccess"));
     }
 
     /// <summary>Lo que suena ahora: carátula, título y controles. Se oculta si no hay nada reproduciéndose.</summary>
@@ -267,10 +282,27 @@ public sealed partial class QuickPanel
         var more = IconButton("\uE8A7", "Abrir la configuración rápida de Windows", () => { CloseAll(); Shell.WinKey((byte)'A'); }, 13);
         var gear = IconButton("\uE713", "Configuración de Windows", () => { OpenUri("ms-settings:"); CloseAnimated(); }, 13);
         var azura = IconButton("\uE771", "Ajustes de Azura", () => { CloseAll(); _app.OpenSettings("Apariencia"); }, 13);
-        foreach (var b in new[] { more, gear, azura }) { b.Width = b.Height = 28; DockPanel.SetDock(b, System.Windows.Controls.Dock.Right); foot.Children.Add(b); }
-        var t = Sub("Centro de control", 11);
-        t.VerticalAlignment = VerticalAlignment.Center;
-        foot.Children.Add(t);
+        foreach (var ib in new[] { more, gear, azura }) { ib.Width = ib.Height = 28; DockPanel.SetDock(ib, System.Windows.Controls.Dock.Right); foot.Children.Add(ib); }
+        var b = ControlCenter.BatteryNow();
+        if (b.Present)
+        {
+            // batería: porcentaje y estado; clic = su sección (tiempo restante, ahorro de energía)
+            var bat = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = "Batería y energía" };
+            _batSym = new BarSymbol("", 15) { Level = b.Percent / 100.0, Charging = b.Charging };
+            bat.Children.Add(_batSym);
+            var bt = Sub($"{b.Percent} %" + (b.Charging ? " · cargando" : ""), 11);
+            bt.Margin = new Thickness(6, 0, 0, 0);
+            _batLabel = bt;
+            bat.Children.Add(bt);
+            bat.MouseLeftButtonUp += (_, _) => ToggleSection(CcSection.Battery);
+            foot.Children.Add(bat);
+        }
+        else
+        {
+            var t = Sub("Centro de control", 11);
+            t.VerticalAlignment = VerticalAlignment.Center;
+            foot.Children.Add(t);
+        }
         return foot;
     }
 }

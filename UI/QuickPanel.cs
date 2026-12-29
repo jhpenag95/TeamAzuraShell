@@ -31,6 +31,7 @@ public sealed partial class QuickPanel : Flyout
     {
         Width = 380 + 32; // ancho fijo (la tarjeta + el margen de la sombra)
         SizeToContent = SizeToContent.Height;
+        StartCenter();
         if (Design.IsCumbre(_app.Settings)) { _briRow = new Border(); BuildMac(); return; }
 
         var head = new DockPanel { Margin = new Thickness(2, 0, 0, 12) };
@@ -43,6 +44,10 @@ public sealed partial class QuickPanel : Flyout
         var mute = IconButton("", "Silenciar", ToggleMute);
         mute.Child = _volGlyph;
         var volRow = SliderRow(mute, _vol, _volPct);
+        var outs = Chevron(CcSection.Sound, persistent: true);
+        outs.Margin = new Thickness(2, 0, -4, 0);
+        DockPanel.SetDock(outs, System.Windows.Controls.Dock.Right);
+        ((DockPanel)volRow).Children.Insert(0, outs);
         var sun = IconButton("\uE706", "Brillo", () => { });
         _briRow = SliderRow(sun, _bri, _briPct);
 
@@ -58,6 +63,7 @@ public sealed partial class QuickPanel : Flyout
         sliders.SetResourceReference(Border.CornerRadiusProperty, "RadiusM");
         sliders.Child = new StackPanel { Children = { _briRow, volRow } };
         body.Children.Add(sliders);
+        body.Children.Add(_sectionHost);
         body.Children.Add(Footer());
         Card.Padding = new Thickness(14, 12, 14, 12);
         Card.Child = body;
@@ -93,11 +99,15 @@ public sealed partial class QuickPanel : Flyout
             int pct = (int)Math.Round(ps.BatteryLifePercent * 100);
             bool charging = ps.PowerLineStatus == System.Windows.Forms.PowerLineStatus.Online;
             var bat = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Hand, Background = Brushes.Transparent, ToolTip = "Opciones de energía" };
-            bat.Children.Add(Glyph(charging ? "\uE83E" : "\uE859", 15));
-            var t = new TextBlock { Text = $"{pct} %" + (charging ? " · cargando" : ""), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            var bnow = ControlCenter.BatteryNow();
+            _batSym = new BarSymbol("", 15) { Level = bnow.Percent / 100.0, Charging = bnow.Charging };
+            bat.Children.Add(_batSym);
+            var t = new TextBlock { Text = $"{bnow.Percent} %" + (bnow.Charging ? " · cargando" : ""), Margin = new Thickness(8, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+            _batLabel = t;
             t.SetResourceReference(TextBlock.FontFamilyProperty, "UiNum");
             bat.Children.Add(t);
-            bat.MouseLeftButtonUp += (_, _) => { OpenUri("ms-settings:batterysaver"); CloseAnimated(); };
+            bat.ToolTip = "Batería y energía";
+            bat.MouseLeftButtonUp += (_, _) => ToggleSection(CcSection.Battery);
             foot.Children.Add(bat);
         }
         else foot.Children.Add(new Border());
@@ -115,7 +125,8 @@ public sealed partial class QuickPanel : Flyout
         _briRow.Visibility = b == null ? Visibility.Collapsed : Visibility.Visible;
         if (b != null) { _bri.Value = b.Value; _briPct.Text = $"{b.Value}"; }
         _updating = false;
-        await BuildTiles();
+        await ReadAll();
+        RenderTiles();
     }
 
     void UpdateVolGlyph()
@@ -133,117 +144,93 @@ public sealed partial class QuickPanel : Flyout
         UpdateVolGlyph();
     }
 
-    async Task BuildTiles()
+    /// <summary>Mosaicos con el estado real de cada función (encendida, apagada, en curso, error o no disponible).</summary>
+    void BuildTiles()
     {
-        var wifi = await QuickControls.GetRadio(RadioKind.WiFi);
-        var bt = await QuickControls.GetRadio(RadioKind.Bluetooth);
-        bool air = await QuickControls.GetAirplane();
-        var net = await Task.Run(Network.Get);
-        bool dark = _app.Settings.IsDarkNow();
-
+        ClearTileChevrons();
         _tiles.Children.Clear();
-        if (wifi != null)
-            Add("\uE701", "Wi-Fi", wifi.Value ? (net.Kind == NetKind.Wifi ? net.Name ?? "Conectado" : "Sin conexión") : "Apagado", wifi.Value,
-                async () => { await QuickControls.SetRadio(RadioKind.WiFi, !(wifi ?? false)); await Later(); }, "ms-settings:network-wifi");
-        else
-            Add("\uE839", "Red", net.Kind == NetKind.None ? "Sin conexión" : net.Name ?? "Conectado", net.Kind != NetKind.None, null, "ms-settings:network");
-        if (bt != null)
-            Add("\uE702", "Bluetooth", bt.Value ? "Activado" : "Apagado", bt.Value,
-                async () => { await QuickControls.SetRadio(RadioKind.Bluetooth, !(bt ?? false)); await Later(); }, "ms-settings:bluetooth");
-        Add("\uE709", "Modo avión", air ? "Activado" : "Desactivado", air,
-            async () => { await QuickControls.SetAirplane(!air); await Later(); }, "ms-settings:network-airplanemode");
-        Add("\uE793", "Modo oscuro", "Azura y Windows", dark, () =>
-        {
-            _app.Settings.Mode = dark ? ThemeMode.Claro : ThemeMode.Oscuro;
-            _app.Settings.Save();
-            _app.ApplyMode(force: true);
-            return Later();
-        }, null);
-        bool saver = QuickControls.EnergySaverOn();
-        Add("\uEBC0", "Ahorro", saver ? "Activado" : "Desactivado", saver, null, "ms-settings:batterysaver");
-        Add("\uE708", "Luz nocturna", "Configurar", false, null, "ms-settings:nightlight");
-        Add("\uEC15", "Proyectar", "Otra pantalla", false, () => { CloseAll(); Shell.WinKey((byte)'K'); return Task.CompletedTask; }, null);
-        Add("\uE776", "Accesibilidad", "Opciones", false, null, "ms-settings:easeofaccess");
-        Add("\uE704", "Zona Wi-Fi", "Compartir red", false, null, "ms-settings:network-mobilehotspot");
+        if (_cc[CcKind.Wifi].Phase == CcPhase.Unavailable && _net.Kind != NetKind.None)
+            Add(null, "\uE839", "Red", null, "ms-settings:network", null, _net.Name ?? "Conectado", true);
+        else Add(CcKind.Wifi, "\uE701", "Wi-Fi", ToggleWifi, "ms-settings:network-wifi", CcSection.Wifi);
+        Add(CcKind.Bluetooth, "\uE702", "Bluetooth", ToggleBluetooth, "ms-settings:bluetooth", CcSection.Bluetooth);
+        Add(CcKind.Airplane, "\uE709", "Modo avión", ToggleAirplane, "ms-settings:network-airplanemode", null);
+        Add(CcKind.Hotspot, "\uE704", "Zona Wi-Fi", ToggleHotspot, "ms-settings:network-mobilehotspot", null);
+        Add(CcKind.Dark, "\uE793", "Modo oscuro", ToggleDark, null, null);
+        Add(CcKind.Saver, "\uEBC0", "Ahorro", null, "ms-settings:batterysaver", null);
+        Add(null, "\uE708", "Luz nocturna", null, "ms-settings:nightlight", null, "Configurar", false);
+        Add(null, "\uEC15", "Proyectar", () => { CloseAll(); Shell.WinKey((byte)'K'); return Task.CompletedTask; }, null, null, "Otra pantalla", false);
+        Add(null, "\uE776", "Accesibilidad", null, "ms-settings:easeofaccess", null, "Opciones", false);
         while (_tiles.Children.Count % 3 != 0) _tiles.Children.Add(new Border());
     }
 
-    /// <summary>Las radios tardan un momento en cambiar: se vuelve a leer el estado.</summary>
-    async Task Later()
-    {
-        await Task.Delay(600);
-        if (IsLoaded) await BuildTiles();
-    }
-
     /// <summary>
-    /// Mosaico: clic = activar/desactivar (o abrir su configuración si no tiene interruptor);
-    /// la flecha de la esquina o el clic derecho abren su configuración.
+    /// Mosaico. Clic = la orden real (activar o desactivar), o abrir su configuración si Windows no deja controlarlo
+    /// desde una app; el chevrón despliega su sección (redes, dispositivos) y el clic derecho abre su configuración.
+    /// Mientras una orden está en curso el mosaico pulsa y no acepta más clics; un error se muestra en rojo.
     /// </summary>
-    void Add(string glyph, string label, string sub, bool on, Func<Task>? toggle, string? settings)
+    void Add(CcKind? kind, string glyph, string label, Func<Task>? toggle, string? settings, CcSection? section, string staticSub = "", bool staticOn = false)
     {
-        var tile = new Border { Height = 74, Margin = new Thickness(3), Padding = new Thickness(10, 8, 8, 8), BorderThickness = new Thickness(1), Cursor = Cursors.Hand };
+        var it = kind is { } k ? _cc[k] : null;
+        var phase = it?.Phase ?? (staticOn ? CcPhase.On : CcPhase.Off);
+        bool on = it?.On ?? staticOn;
+        bool unavailable = phase == CcPhase.Unavailable;
+        bool filled = on && phase != CcPhase.Error;
+        var tile = new Border { Height = 74, Margin = new Thickness(3), Padding = new Thickness(10, 8, 8, 8), BorderThickness = new Thickness(1), Cursor = unavailable ? Cursors.Arrow : Cursors.Hand };
         tile.SetResourceReference(Border.CornerRadiusProperty, "RadiusM");
-        if (on)
+        if (filled)
         {
             tile.SetResourceReference(Border.BackgroundProperty, "Accent");
             tile.SetResourceReference(Border.BorderBrushProperty, "Accent");
-            TextElement.SetForeground(tile, OnAccentText());
         }
         else
         {
             tile.SetResourceReference(Border.BackgroundProperty, "ControlBg");
-            tile.SetResourceReference(Border.BorderBrushProperty, "ControlBorder");
+            tile.SetResourceReference(Border.BorderBrushProperty, phase == CcPhase.Error ? "Accent" : "ControlBorder");
         }
+        if (unavailable) tile.Opacity = 0.5;
+        var fg = filled ? OnAccentText() : null;
 
         var g = new Grid();
         g.RowDefinitions.Add(new RowDefinition());
         g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         g.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        var ico = new ThemeIcon(glyph, 26) { State = on ? IconState.Active : IconState.Normal, Margin = new Thickness(-2, -2, 0, 0) };
+        var ico = new ThemeIcon(glyph, 26) { State = filled ? IconState.Active : unavailable ? IconState.Disabled : IconState.Normal, Margin = new Thickness(-2, -2, 0, 0) };
         ico.HorizontalAlignment = HorizontalAlignment.Left;
         ico.VerticalAlignment = VerticalAlignment.Top;
+        if (phase == CcPhase.Busy) Pulse(ico);
         g.Children.Add(ico);
         var name = new TextBlock { Text = label, FontSize = 12.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis };
+        if (fg != null) name.Foreground = fg;
         Grid.SetRow(name, 1);
         g.Children.Add(name);
-        var s = new TextBlock { Text = sub, FontSize = 11, Opacity = 0.75, TextTrimming = TextTrimming.CharacterEllipsis };
-        Grid.SetRow(s, 2);
-        g.Children.Add(s);
-        if (toggle != null && settings != null)
+        TextBlock sub;
+        if (kind is { } kk) sub = StateText(kk, 11, fg);
+        else { sub = new TextBlock { Text = staticSub, FontSize = 11, Opacity = 0.75, TextTrimming = TextTrimming.CharacterEllipsis }; if (fg != null) sub.Foreground = fg; }
+        if (phase == CcPhase.Error) { sub.TextWrapping = TextWrapping.NoWrap; sub.TextTrimming = TextTrimming.CharacterEllipsis; }
+        Grid.SetRow(sub, 2);
+        g.Children.Add(sub);
+        if (section is { } sec && !unavailable)
         {
-            var arrow = new Border { Width = 22, Height = 22, Background = Brushes.Transparent, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, -3, -3, 0), ToolTip = "Configuración", Child = Glyph("\uE76C", 10) };
-            arrow.SetResourceReference(Border.CornerRadiusProperty, "RadiusS");
-            arrow.MouseEnter += (_, _) => arrow.Background = new SolidColorBrush(Color.FromArgb(40, 255, 255, 255));
-            arrow.MouseLeave += (_, _) => arrow.Background = Brushes.Transparent;
-            arrow.MouseLeftButtonUp += (_, e) => { e.Handled = true; OpenUri(settings); CloseAnimated(); };
-            g.Children.Add(arrow);
-        }
-        if (on)
-        {
-            // el estilo general de los textos ignora el color heredado: se asigna a cada uno
-            var fg = OnAccentText();
-            foreach (var tb in g.Children.OfType<TextBlock>()) tb.Foreground = fg;
-            if (g.Children.OfType<Border>().FirstOrDefault(b => b.Child is TextBlock)?.Child is TextBlock at) at.Foreground = fg;
+            var chev = Chevron(sec, fg);
+            chev.HorizontalAlignment = HorizontalAlignment.Right;
+            chev.VerticalAlignment = VerticalAlignment.Top;
+            chev.Margin = new Thickness(0, -5, -5, 0);
+            g.Children.Add(chev);
         }
         tile.Child = g;
-        tile.ToolTip = sub == "" ? label : $"{label}: {sub}";
+        tile.ToolTip = it?.Phase == CcPhase.Error ? it.Error : unavailable ? $"{label}: {it?.Detail}" : $"{label}: {(it?.Detail ?? staticSub)}";
 
-        if (!on)
+        if (!unavailable)
         {
-            tile.MouseEnter += (_, _) => tile.SetResourceReference(Border.BackgroundProperty, "CardHover");
-            tile.MouseLeave += (_, _) => tile.SetResourceReference(Border.BackgroundProperty, "ControlBg");
+            tile.MouseEnter += (_, _) => tile.SetResourceReference(Border.BackgroundProperty, filled ? "AccentHover" : "CardHover");
+            tile.MouseLeave += (_, _) => tile.SetResourceReference(Border.BackgroundProperty, filled ? "Accent" : "ControlBg");
+            tile.MouseLeftButtonUp += async (_, e) =>
+            {
+                if (e.Handled) return;
+                if (toggle != null) await toggle();
+                else if (settings != null) { OpenUri(settings); CloseAnimated(); }
+            };
         }
-        else
-        {
-            tile.MouseEnter += (_, _) => tile.SetResourceReference(Border.BackgroundProperty, "AccentHover");
-            tile.MouseLeave += (_, _) => tile.SetResourceReference(Border.BackgroundProperty, "Accent");
-        }
-        tile.MouseLeftButtonUp += async (_, e) =>
-        {
-            if (e.Handled) return;
-            if (toggle != null) await toggle();
-            else if (settings != null) { OpenUri(settings); CloseAnimated(); }
-        };
         tile.MouseRightButtonUp += (_, _) => { if (settings != null) { OpenUri(settings); CloseAnimated(); } };
         _tiles.Children.Add(tile);
     }

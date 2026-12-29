@@ -22,6 +22,31 @@ public partial class App : System.Windows.Application
     readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromMinutes(1) };
     bool? _lastDark;
     /// <summary>Modo realmente aplicado ahora (incluye el elegido en Windows durante el modo automático).</summary>
+#if DEBUG
+    async Task CcProbe()
+    {
+        var sb = new System.Text.StringBuilder();
+        try
+        {
+            foreach (var r in await Core.ControlCenter.Radios()) sb.AppendLine($"radio {r.Kind} {r.State} '{r.Name}'");
+            sb.AppendLine($"acceso radios {Core.ControlCenter.Access}");
+            sb.AppendLine($"modo avión (sistema) {Core.ControlCenter.AirplaneOn()}");
+            var (nets, err) = await Core.ControlCenter.ScanWifi(rescan: true);
+            sb.AppendLine($"wifi error={err} redes={nets.Count}");
+            foreach (var n in nets.Take(8)) sb.AppendLine($"  {(n.Connected ? "*" : " ")} barras={n.Bars} seg={n.Secured} guardada={n.Saved} '{n.Ssid}'");
+            foreach (var d in await Core.ControlCenter.PairedBluetooth()) sb.AppendLine($"bt {(d.Connected ? "conectado" : "desconectado")} le={d.LowEnergy} '{d.Name}'");
+            var hs = Core.ControlCenter.Hotspot(); sb.AppendLine($"zona {hs.State} '{hs.Detail}'");
+            foreach (var o in Core.ControlCenter.AudioOutputs()) sb.AppendLine($"audio {(o.Default ? "*" : " ")} '{o.Name}'");
+            var def = Core.ControlCenter.AudioOutputs().FirstOrDefault(o => o.Default);
+            if (def != null) sb.AppendLine($"fijar la misma salida: {Core.ControlCenter.SetDefaultOutput(def.Id) ?? "ok"}");
+            var b = Core.ControlCenter.BatteryNow(); sb.AppendLine($"batería {b}");
+            sb.AppendLine($"brillo {Core.QuickControls.GetBrightness()}");
+        }
+        catch (Exception ex) { sb.AppendLine("EXCEPCIÓN " + ex); }
+        System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "azura_cc.txt"), sb.ToString());
+    }
+#endif
+
     internal bool DarkNow => _lastDark ?? Settings.IsDarkNow(); // modo elegido en Windows mientras Azura está en automático
 
     internal Settings Settings { get; private set; } = new();
@@ -261,6 +286,9 @@ public partial class App : System.Windows.Application
 #if DEBUG
             else if (which.StartsWith("ventana-min:")) Core.Shell.Minimize((IntPtr)long.Parse(which["ventana-min:".Length..]));
             else if (which.StartsWith("ventana-act:")) Core.Shell.Activate((IntPtr)long.Parse(which["ventana-act:".Length..]));
+            else if (which == "cc-estado") _ = CcProbe();
+            else if (which.StartsWith("cc-seccion:")) UI.QuickPanel.TestSection(which["cc-seccion:".Length..]);
+            else if (which.StartsWith("cc-orden:")) UI.QuickPanel.TestToggle(which["cc-orden:".Length..]);
             else if (which.StartsWith("dock-clic:")) Dock?.TestClick(which["dock-clic:".Length..]);
             else if (which == "dock-estado") System.IO.File.WriteAllText(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "azura_dock_estado.txt"), Dock?.TestState() ?? "sin dock");
             else if (which == "isla-alerta") Core.IslandHub.Post(new Core.Activity { Kind = Core.ActivityKind.Alert, Glyph = "\uE7BA", Title = "Alerta de prueba", Detail = "Tiene prioridad sobre los demás avisos", Tint = System.Windows.Media.Color.FromRgb(0xFF, 0x45, 0x3A) });
