@@ -236,6 +236,16 @@ public partial class App : System.Windows.Application
             return;
         }
 #endif
+        if (e.Args.Length >= 2 && e.Args[0] == "--muestra-dock")
+        {
+            // las apps fijadas del dock en cada tema (solo dibuja: no aplica ni guarda nada)
+            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+            base.OnStartup(e);
+            if (e.Args.Length >= 3 && e.Args[2] == "mecha") Core.DockSheet.WriteMecha(e.Args[1]);
+            else Core.DockSheet.Write(e.Args[1]);
+            Shutdown();
+            return;
+        }
         if (e.Args.Length >= 2 && e.Args[0] == "--muestra-iconos")
         {
             System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
@@ -415,6 +425,21 @@ public partial class App : System.Windows.Application
             ThemeService.SetAccent(ThemeService.ParseColor(Settings.Accent), false);
         }
         Dock = new DockController(this);
+        if (e.Args.Contains("--desinstalar"))
+        {
+            // lo lanza el desinstalador (con Azura ya cerrada): deja Windows como estaba antes de Azura, quita el
+            // inicio con Windows y termina, sin abrir ninguna ventana. La configuración se conserva por si se reinstala.
+            Dispatcher.BeginInvoke(async () =>
+            {
+                try { await RestoreWindows(); } catch (Exception ex) { Log(ex); }
+                try { ThemeService.SetStartup(false); } catch (Exception ex) { Log(ex); }
+                try { DockController.RecoverIfDirty(); } catch { }
+                Settings.StartWithWindows = false;
+                try { Settings.Save(); } catch { }
+                Shutdown();
+            });
+            return;
+        }
         _displayDebounce.Tick += (_, _) => RebuildTopBars();
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplaysChanged;
         _clock.Tick += (_, _) => ApplyMode(force: false);
@@ -459,6 +484,8 @@ public partial class App : System.Windows.Application
                 if (Settings.IconPackExplorer) { var st = Settings; Task.Run(() => { try { Core.ExplorerIcons.ApplyUser(st); } catch { } }); }
                 // sin isla a cargo de las notificaciones: si quedó algo de una sesión anterior, Windows recupera sus banners
                 if (!(Settings.ThemeActive && Settings.IslandEnabled && Settings.IslandNotifications)) Task.Run(Core.NativeBanners.Release);
+                // consola del tema (Neo Mecha): al actualizar Azura, el fragmento de Windows Terminal toma los colores nuevos
+                try { TerminalTheme.Sync(Settings); } catch (Exception ex) { Log(ex); }
                 // inicio con Windows: tarea de inicio de sesión (sin la espera de la clave Run); migra la anterior
                 if (Settings.StartWithWindows) Task.Run(ThemeService.EnsureStartup);
                 // precarga la lista de apps para que el primer Inicio abra al instante

@@ -72,8 +72,8 @@ internal static class TerminalTheme
         var scheme = new Dictionary<string, string>
         {
             ["name"] = "Neo Mecha",
-            ["background"] = "#0B1118", ["foreground"] = "#DCE7EF", ["cursorColor"] = ac, ["selectionBackground"] = "#5A1F2B",
-            // ANSI: tonos fríos y apagados; el rojo energético para errores; amarillo y verde moderados (semántica de las apps)
+            ["background"] = "#0B1118", ["foreground"] = "#DCE7EF", ["cursorColor"] = ac, ["selectionBackground"] = "#5A3412",
+            // ANSI: tonos fríos y apagados; el rojo para errores; amarillo y verde moderados (semántica de las apps)
             ["black"] = "#0B1118", ["red"] = "#F05268", ["green"] = "#5CCB9E", ["yellow"] = "#D9B96A",
             ["blue"] = "#4F8FCF", ["purple"] = "#8F86D6", ["cyan"] = "#55C7E8", ["white"] = "#C4D2DD",
             ["brightBlack"] = "#4A6072", ["brightRed"] = "#FF7488", ["brightGreen"] = "#83DDB8", ["brightYellow"] = "#EBD08F",
@@ -104,17 +104,17 @@ internal static class TerminalTheme
     }
 
     /// <summary>
-    /// Consola de combate: titular rojo, datos del equipo en columnas, separadores y un indicador rojo en el símbolo del
+    /// Consola de combate: titular ámbar, datos del equipo en columnas, separadores y un indicador ámbar en el símbolo del
     /// sistema. Va como -Command (sin archivos .ps1: no depende de la directiva de ejecución ni la cambia).
     /// Sin comillas dobles dentro, para que la línea de comandos se lea igual en todas partes.
     /// </summary>
     const string Banner =
-        "$e=[char]27;$c=$e+'[38;2;240;82;104m';$r=$e+'[38;2;85;199;232m';$w=$e+'[38;2;220;231;239m';$d=$e+'[38;2;94;122;142m';$z=$e+'[0m';" +
+        "$e=[char]27;$c=$e+'[38;2;255;154;60m';$r=$e+'[38;2;85;199;232m';$w=$e+'[38;2;220;231;239m';$d=$e+'[38;2;94;122;142m';$z=$e+'[0m';" +
         "$os=Get-CimInstance Win32_OperatingSystem;$cpu=(Get-CimInstance Win32_Processor|Select-Object -First 1).Name.Trim();" +
         "$up=(Get-Date)-$os.LastBootUpTime;$used=[math]::Round(($os.TotalVisibleMemorySize-$os.FreePhysicalMemory)/1MB,1);$tot=[math]::Round($os.TotalVisibleMemorySize/1MB,1);" +
         "$free=[math]::Round((Get-PSDrive C).Free/1GB);$line=$d+('─'*46)+$z;" +
         "function L($k,$v){Write-Host ('  '+$c+$k.PadRight(9)+$d+'│ '+$w+$v+$z)};" +
-        "Write-Host '';Write-Host ($e+'[48;2;240;82;104m'+$e+'[38;2;11;17;24m'+' ▶ NEO MECHA '+$z+$r+' ╱╱ '+$w+'CONSOLA DE COMBATE'+$z);Write-Host $line;" +
+        "Write-Host '';Write-Host ($e+'[48;2;255;154;60m'+$e+'[38;2;11;17;24m'+' ▶ NEO MECHA '+$z+$r+' ╱╱ '+$w+'CONSOLA DE COMBATE'+$z);Write-Host $line;" +
         "L 'EQUIPO' $env:COMPUTERNAME;L 'SISTEMA' $os.Caption;L 'NÚCLEO' $cpu;" +
         "L 'MEMORIA' (''+$used+' / '+$tot+' GB');L 'DISCO C:' (''+$free+' GB libres');L 'ACTIVO' ('{0} d  {1} h  {2} min' -f $up.Days,$up.Hours,$up.Minutes);" +
         "Write-Host $line;Write-Host '';" +

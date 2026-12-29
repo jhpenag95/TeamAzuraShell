@@ -4,6 +4,23 @@ Azura Shell es un solo programa (`AzuraShell.exe`) que da a Windows 11 un aspect
 sin reemplazar archivos del sistema, sin desactivar la seguridad y sin herramientas de terceros.
 Todo se controla desde su panel (doble clic en el ícono de la bandeja o abriendo el .exe).
 
+## Instalación
+
+- **Instalar**: ejecuta `Instalar Azura Shell 0.1.0.0.exe`. No pide administrador: se instala solo para tu usuario
+  en `%LOCALAPPDATA%\Programs\Azura Shell`, crea el acceso en el menú Inicio (y en el escritorio, si lo eliges) y
+  aparece en Configuración → Aplicaciones → Aplicaciones instaladas. Si había un Azura abierto (también una copia
+  suelta del .exe), lo cierra antes de instalar.
+- **Inicio con Windows**: si ya lo tenías activado, al abrir la versión instalada la tarea de inicio pasa a apuntar
+  a la nueva ubicación sola. Así no depende de dónde estuviera el .exe suelto.
+- **Actualizar**: ejecuta el instalador de la versión nueva encima. Cierra Azura, reemplaza el programa y la vuelve a
+  abrir. Tu configuración y tu tema no se tocan (están en `%APPDATA%\AzuraShell`).
+- **Desinstalar**: desde Aplicaciones instaladas. Cierra Azura, deja Windows como estaba antes de Azura (lo mismo que
+  «Quitar el tema»), borra la tarea de inicio y los recursos extraídos (fondos, cursores y sonidos del tema). Al final
+  pregunta si borrar también tu configuración y los fondos que añadiste; por defecto se conservan.
+- **Construir el instalador**: `dotnet publish -c Release -o ..\dist` y luego
+  `"%LOCALAPPDATA%\Programs\Inno Setup 6\ISCC.exe" installer\AzuraShell.iss`. Se crea en `temas\instalador\`.
+- El .exe suelto sigue funcionando igual (útil para probar), pero para usarlo a diario conviene el instalador.
+
 ## Temas
 
 | Tema | Estilo |
@@ -13,7 +30,7 @@ Todo se controla desde su panel (doble clic en el ícono de la bandeja o abriend
 | Neo Fluent | Futurismo premium: evolución de Windows 11 en azul noche, azul eléctrico y violeta |
 | Isla | Grafito con una isla dinámica arriba (hora, música, batería, uso de IA) |
 | **Cyan Nexus** | Sistema de control futurista: obsidiana abisal, pizarra translúcida y acentos cian eléctrico, bordes biselados, Space Grotesk y JetBrains Mono. Siempre oscuro |
-| **Neo Mecha** | Anime de acción: un samurái mecánico ante un sol rojo; rojo energético como protagonista, viñetas inclinadas con contorno de tinta y sombras duras, tajos y líneas de velocidad, Rajdhani y JetBrains Mono, consola de combate en Windows Terminal. Siempre oscuro |
+| **Neo Mecha** | Anime de acción: un samurái mecánico ante un sol rojo; ámbar industrial como protagonista, íconos ilustrados de metal y cristal, tajos y líneas de velocidad, Rajdhani y JetBrains Mono, consola de combate en Windows Terminal. Siempre oscuro |
 
 ### Cómo funcionan los temas (página «Temas»)
 
@@ -136,12 +153,15 @@ Isla). Los globos muestran cuántas notificaciones de Windows tiene cada app (se
 da permiso a las notificaciones, no aparecen).
 
 Íconos de apps en el dock: **Cumbre** cristal líquido con el color propio de cada app; **Azura** esferas de cristal con
-reflejo y halo; **Neo Fluent** fichas de cristal oscuro con el logo a color, como Windows 11; **Isla** fichas de grafito con el logo en dos tonos lavanda.
+reflejo y halo; **Neo Fluent** fichas de cristal oscuro con el logo a color, como Windows 11; **Isla** fichas de grafito; **Cyan Nexus** placas biseladas de pizarra; **Neo Mecha** cápsulas de armadura ilustradas (metal y cristal, con volumen).
+En todos los temas cada app lleva su **logo real a color y grande** (también las de Windows: la carpeta amarilla del
+Explorador, el engranaje de Configuración, las tijeras de Recortes…): la placa da el estilo del tema y el logo dice qué
+app es. Solo la papelera usa el símbolo del tema (cambia entre vacía y llena).
 
 **Limitación:** los logos de marcas (Brave, Firefox, VS Code…) no se redibujan, por derechos de marca: se usa el
-ícono instalado de la app; en Azura, Cumbre y Neo Fluent va a color dentro de la placa del tema, y en Isla se tiñe en
-memoria con los colores del tema (se reconoce por su silueta, pero pierde los detalles internos). Las apps de
-Windows (Explorador, Terminal, Configuración, Papelera…) tienen ícono propio dibujado para cada tema.
+ícono instalado de la app, a color, dentro de la placa del tema. Antes Isla, Cyan Nexus y Neo Mecha lo teñían a dos
+tonos y las apps de Windows se redibujaban como símbolos de línea: el dock quedaba uniforme pero costaba reconocer
+cada app, así que se cambió. Las carpetas y unidades del Explorador siguen con el diseño propio de cada tema.
 
 ### Isla dinámica (todos los temas)
 
@@ -361,8 +381,8 @@ Un sistema de control de nueva generación: preciso, sobrio y profesional, sin e
   obsidiana), bordes hielo, selección con velo cian y una línea cian; la ventana de Ajustes lleva una malla digital
   casi invisible de fondo. Los botones de énfasis usan texto oscuro sobre el cian para que se lean bien.
 - **Íconos**: paquete propio de placas biseladas con marcas cian en dos esquinas, malla tenue y símbolo hielo → cian;
-  apps de Windows, carpetas y unidades en línea fina angular; los logos de otras apps en dos tonos (abismo cian → hielo)
-  para que todo el dock comparta la identidad. Sin colores cálidos: solo se respetan los rojos de alerta.
+  carpetas y unidades en línea fina angular; en el dock y el Inicio, el logo real de cada app a color dentro de la
+  placa biselada, para reconocerla de un vistazo.
 - **Animaciones de ventanas**: al abrir, un marco biselado de línea fina con marcas cian en las esquinas y un barrido de
   luz que baja por la ventana; al cerrar, se contrae y se apaga; minimizar y restaurar viajan al dock sin rebote.
 - **Fondo «Nexus»**: obsidiana con una malla en perspectiva que se pierde en un horizonte de luz hielo, trazos angulares
@@ -380,48 +400,59 @@ Un sistema de control de nueva generación: preciso, sobrio y profesional, sin e
 ## Tema Neo Mecha
 
 Un escritorio de **anime de acción**: como la portada de una serie de mechas, con un samurái mecánico ante un sol
-rojo. Su lenguaje es propio y no se parece a Cyan Nexus ni a Neo Fluent: viñetas inclinadas, contornos gruesos de
+ámbar. Su lenguaje es propio y no se parece a Cyan Nexus ni a Neo Fluent: viñetas inclinadas, contornos gruesos de
 tinta, sombras duras desplazadas, tajos en diagonal, líneas de velocidad y tramas de puntos de manga.
 
-- **Paleta**: Rojo Energético `#F05268` como color principal (lo activo, la selección, los tajos), Cian Tecnológico
+- **Paleta**: Ámbar Industrial `#FF9A3C` como color principal (lo activo, la selección, los tajos, los LED), Cian Tecnológico
   `#55C7E8` como contrapunto (trazos cortos, el visor, la carga), Negro Obsidiana `#0B1118`, Grafito Mecánico
   `#151F29`, Azul Acero `#263B4B` y Blanco Frío `#DCE7EF` para el texto.
 - **Tipografía**: encabezados en Rajdhani (técnica y angular), texto en Segoe UI Variable para la máxima legibilidad y
   datos y cifras en JetBrains Mono. Se apaga con la pieza «Tipografía del tema».
 - **Geometría**: esquinas rectas (0–2 px), paralelogramos, cortes diagonales y sombras sin desenfoque.
-- **Barra superior**: grafito casi opaco con un corte rojo bajo el emblema (un casco samurái con cimera roja y visor
-  en V) y canto rojo; la app activa es el «titular»: placa roja con la entrada en diagonal y un trazo cian.
-- **Dock**: viñetas inclinadas con contorno de tinta, sombra dura y un tajo rojo en la esquina; las apps abiertas
-  llevan un tajo inclinado (rojo y largo la activa, blanco y corto las demás). Los logos de otras apps se ven en dos
-  tonos fríos (acero → blanco) para que el dock tenga una sola identidad.
-- **Isla dinámica**: módulo recto pegado a la barra, canto rojo, barras de volumen y progreso en rojo y una entrada
+- **Barra superior**: grafito casi opaco con un corte ámbar bajo el emblema (un casco samurái con cimera ámbar y visor
+  en V) y canto ámbar; la app activa es el «titular»: placa ámbar con la entrada en diagonal y un trazo cian.
+- **Íconos ilustrados** (`Core/MechaKit.cs`, vectoriales: nítidos en cualquier tamaño y escala de pantalla):
+  - **Cápsula de armadura**: bisel de metal grafito pulido, cara de cristal ahumado con brillo superior, esquina
+    achaflanada con filo ámbar, luz de borde cian, líneas de panel y un pequeño LED ámbar de estado. A 32 px o menos se
+    quitan los detalles finos para que se lea.
+  - **Apps de marca** (Chrome, Brave, Firefox, VS Code, Discord…): su logo real a color, con volumen (sombra de contacto,
+    luz superior y reflejo cian en el canto inferior). Los logos no se redibujan (derechos de marca).
+  - **Apps de Windows**, ilustradas en 3D sin perder su identidad: carpeta amarilla del Explorador, engranaje de metal
+    de Configuración, consola «>_», bloc azul con anillas, calculadora, monitor de rendimiento, «Este equipo» y
+    papelera de metal (vacía y llena). Store, Fotos, Recortes y Paint usan su logo real en la cápsula.
+  - **Estados**: en el dock, al pasar el ratón la cápsula emite luz cian; la app activa lleva el tajo ámbar largo debajo.
+    En el centro de control, la barra y los menús: normal, hover (cara más clara y luz de borde más fuerte) y activo
+    (resplandor cian, símbolo cian y LED ámbar encendido).
+- **Dock**: las apps abiertas llevan un tajo inclinado (ámbar y largo la activa, blanco y corto las demás).
+- **Isla dinámica**: módulo recto pegado a la barra, canto ámbar, barras de volumen y progreso en ámbar y una entrada
   con golpe (rebote corto).
-- **Ventanas, menús, Inicio, notificaciones y centro de control**: grafito con bordes duros, selección con velo rojo y
-  una barra roja al lado, separadores con tajo (rojo, hueco y trazo cian), líneas de velocidad casi invisibles de fondo;
-  en el Inicio, un tajo rojo en diagonal y las fichas se agrandan un poco al pasar el ratón. Fichas activas rojas con
+- **Ventanas, menús, Inicio, notificaciones y centro de control**: grafito con bordes duros, selección con velo ámbar y
+  una barra ámbar al lado, separadores con tajo (ámbar, hueco y trazo cian), líneas de velocidad casi invisibles de fondo;
+  en el Inicio, un tajo ámbar en diagonal y las fichas se agrandan un poco al pasar el ratón. Fichas activas ámbar con
   texto blanco.
-- **Explorador de archivos**: carpetas inclinadas con la pestaña roja, sombra dura, trama de puntos y líneas de
-  velocidad; unidades como bloques inclinados con barras de energía (la del sistema, con sombra roja y rombo rojo).
+- **Explorador de archivos**: carpetas de metal grafito con frente de cristal ahumado, canto cian, reflejo y una marca
+  ámbar en la pestaña; las carpetas especiales llevan su símbolo en relieve (escritorio, documentos, descargas,
+  imágenes, música, videos). Unidades como módulos SSD en 3D con franja de actividad cian (la del sistema, con placa
+  y luz ámbar).
 - **Terminal** (pieza «Consola del tema»): un perfil «Neo Mecha» en Windows Terminal con una consola de combate
-  (titular rojo, datos del equipo en columnas, indicador ▶ rojo en el símbolo del sistema), su esquema de colores con
-  cursor rojo y letra Cascadia Mono; PowerShell y Símbolo del sistema también toman el esquema. Se hace con un
+  (titular ámbar, datos del equipo en columnas, indicador ▶ ámbar en el símbolo del sistema), su esquema de colores con
+  cursor ámbar y letra Cascadia Mono; PowerShell y Símbolo del sistema también toman el esquema. Se hace con un
   *fragmento* de Windows Terminal (`%LOCALAPPDATA%\Microsoft\Windows Terminal\Fragments\AzuraShell`): no se toca su
   configuración y se quita solo al pasar a otro tema, al apagar la pieza o con «Restaurar Windows». La consola va como
   orden en línea: no usa scripts `.ps1` ni cambia la directiva de ejecución.
 - **Widgets**: reloj digital, rendimiento, clima y calendario como paneles rectos de grafito (vienen apagados).
-- **Animaciones de ventanas**: al abrir, un tajo rojo cruza la ventana en diagonal con líneas de velocidad y la viñeta
-  entra de golpe con su sombra roja; al cerrar, la ventana se parte por la diagonal y las mitades salen despedidas;
+- **Animaciones de ventanas**: al abrir, un tajo ámbar cruza la ventana en diagonal con líneas de velocidad y la viñeta
+  entra de golpe con su sombra ámbar; al cerrar, la ventana se parte por la diagonal y las mitades salen despedidas;
   minimizar y restaurar viajan al dock con líneas de velocidad. Solo formas planas: baratas de dibujar.
 - **Fondo «Mecha»** (`Azura\_build\wallpaper_mecha.py`, ilustración original generada por código): portada en dos
   viñetas separadas por un corte diagonal. A la izquierda, la ciudad nocturna bajo la lluvia en tonos fríos (donde van
-  los íconos); a la derecha, un sol rojo enorme con trama de puntos, líneas de enfoque de manga, la ciudad en silueta y
+  los íconos); a la derecha, un sol ámbar enorme con trama de puntos, líneas de enfoque de manga, la ciudad en silueta y
   el samurái mecánico en plano inclinado, con sombreado de anime (luz y sombra planas), contorno de tinta, filo blanco
   y cimera en media luna.
 - **Cursores**: conjunto «Neo Mecha» (ver Cursores).
 - **Siempre oscuro** e **independiente**: el modo elegido se guarda para los demás temas, y aplicarlo, quitarlo o
   pasar a otro tema no cambia nada de los demás.
-- **Si ya lo tenías aplicado** (primera versión, en cian): al actualizar, el color pasa solo al rojo; pulsa otra vez
-  «Aplicar tema» en Neo Mecha para que Windows tome el fondo, los cursores y la consola nuevos.
+- **Si ya lo tenías aplicado** (con el cian o el rojo de versiones anteriores): al actualizar, el color pasa solo al ámbar, y el fondo, los cursores y la consola se actualizan al arrancar.
 - **Limitaciones**: el fondo es fijo (la lluvia está en la imagen, sin animaciones que gasten recursos); la consola se
   ve en las ventanas nuevas de Windows Terminal y un esquema elegido por ti en un perfil manda sobre el del tema; el
   perfil «Neo Mecha» no puede ponerse como predeterminado desde un fragmento: se elige en la flecha de pestaña nueva.
@@ -443,7 +474,7 @@ espera es un aro con un arco de luz que gira y se alarga y acorta (14 fotogramas
 | Aurora | Neo Fluent | Grafito azul noche, contorno blanco fino y filete interior azul → violeta |
 | Cristal | Isla | Vidrio esmerilado blanco translúcido, contorno grafito, acento lavanda |
 | Cyan Nexus | Cyan Nexus | Dardo angular de pizarra translúcida, contorno azul hielo fino, filete interior cian y un resplandor mínimo |
-| Neo Mecha | Neo Mecha | Tajo rojo energético con contorno de tinta grueso y filo blanco; el anillo de espera pasa de rojo a cian |
+| Neo Mecha | Neo Mecha | Tajo ámbar industrial con contorno de tinta grueso y filo blanco; el anillo de espera pasa de ámbar a cian |
 | Neón, Grafito, Coral | A elección | Cian luminoso con resplandor / carbón mate con ámbar / coral → durazno con ciruela |
 
 Los archivos se generan con `Azura\_build\cursors.py` (formas en `cursor_premium.py`). Los anteriores están en

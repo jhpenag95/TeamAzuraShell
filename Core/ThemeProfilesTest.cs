@@ -120,7 +120,7 @@ internal static class ThemeProfilesTest
         ThemeProfiles.Package(m, UiDesign.Mecha);
         var mp = ThemeProfiles.Get(UiDesign.Mecha);
         Check("Mecha: perfil propio en el selector", mp.Design == UiDesign.Mecha && mp.Name == "Neo Mecha" && ThemeProfiles.All.Count(p => p.Design == UiDesign.Mecha) == 1);
-        Check("Mecha: cian tecnológico, fondo, cursores y botones propios", m.Accent == Design.MechaAccent && m.WallpaperDark!.EndsWith("Azura-Mecha-Oscuro.jpg") && m.Cursors == CursorScheme.Mecha && m.CaptionButtons == CaptionStyle.Hud);
+        Check("Mecha: ámbar industrial, fondo, cursores y botones propios", m.Accent == Design.MechaAccent && m.WallpaperDark!.EndsWith("Azura-Mecha-Oscuro.jpg") && m.Cursors == CursorScheme.Mecha && m.CaptionButtons == CaptionStyle.Hud);
         Check("Mecha: tipografía, marco y consola como piezas", mp.Has(ThemePart.Tipografia) && mp.Has(ThemePart.Marco) && mp.Has(ThemePart.Terminal) && m.ThemeFonts && m.ThemeTerminal);
         Check("Mecha: la consola solo la trae Neo Mecha", ThemeProfiles.All.Where(p => p.Has(ThemePart.Terminal)).Select(p => p.Design).SequenceEqual(new[] { UiDesign.Mecha }));
         Check("Mecha: siempre oscuro sin tocar el modo elegido", m.IsDarkNow() && m.Mode == ThemeMode.Claro);
@@ -136,7 +136,7 @@ internal static class ThemeProfilesTest
         ThemeProfiles.Package(m, UiDesign.Azura);
         ThemeProfiles.Reset(m, UiDesign.Mecha);
         ThemeProfiles.Package(m, UiDesign.Mecha);
-        Check("Restablecer Mecha: vuelven el cian de fábrica y la consola", m.Accent == Design.MechaAccent && m.ThemeTerminal);
+        Check("Restablecer Mecha: vuelven el ámbar de fábrica y la consola", m.Accent == Design.MechaAccent && m.ThemeTerminal);
         Check("Los cinco temas anteriores siguen en el selector", new[] { UiDesign.Cumbre, UiDesign.Azura, UiDesign.Hud, UiDesign.Isla, UiDesign.Nexus }.All(d => ThemeProfiles.All.Any(p => p.Design == d)));
         var jsonM = JsonSerializer.Serialize(m);
         var back3 = JsonSerializer.Deserialize<Settings>(jsonM)!;

@@ -289,6 +289,10 @@ public class Settings
         const string oldMecha = "#55C7E8";
         if (string.Equals(s.AccentMecha, oldMecha, StringComparison.OrdinalIgnoreCase)) s.AccentMecha = null;
         if (s.Design == UiDesign.Mecha && string.Equals(s.Accent, oldMecha, StringComparison.OrdinalIgnoreCase)) s.Accent = AzuraShell.Core.Design.MechaAccent;
+        // después el principal fue el rojo energético; hoy es el ámbar industrial
+        const string oldMechaRed = "#F05268";
+        if (string.Equals(s.AccentMecha, oldMechaRed, StringComparison.OrdinalIgnoreCase)) s.AccentMecha = null;
+        if (s.Design == UiDesign.Mecha && string.Equals(s.Accent, oldMechaRed, StringComparison.OrdinalIgnoreCase)) s.Accent = AzuraShell.Core.Design.MechaAccent;
         return s;
     }
 

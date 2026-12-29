@@ -143,7 +143,7 @@ public static class ThemeProfiles
         new()
         {
             Design = UiDesign.Mecha, Name = "Neo Mecha", Tagline = "Anime de acción y samurái mecánico",
-            Description = "Como una portada de anime: un samurái mecánico ante un sol rojo, líneas de enfoque y una ciudad bajo la lluvia. Rojo energético como protagonista y cian de contrapunto sobre grafito y negro obsidiana; viñetas inclinadas con contorno grueso, sombras duras y tajos en diagonal; encabezados en Rajdhani, datos en JetBrains Mono, cursores de tajo, consola de combate en Windows Terminal y animaciones de impacto. Siempre oscuro.",
+            Description = "Como una portada de anime: un samurái mecánico ante un sol ámbar, líneas de enfoque y una ciudad bajo la lluvia. Ámbar industrial como protagonista y cian de contrapunto sobre grafito y negro obsidiana; íconos ilustrados de metal y cristal, tajos en diagonal; encabezados en Rajdhani, datos en JetBrains Mono, cursores de tajo, consola de combate en Windows Terminal y animaciones de impacto. Siempre oscuro.",
             Accent = Design.MechaAccent, Wallpaper = "Mecha", Cursors = CursorScheme.Mecha, Caption = CaptionStyle.Hud,
             Frame = TitleAccent.Borde, Font = "Rajdhani · JetBrains Mono", SoundPack = "Azura", Animations = "tajo diagonal e impacto de viñeta",
             Parts = With(ThemePart.Marco, ThemePart.Tipografia, ThemePart.Terminal), DefaultOff = new[] { ThemePart.Widgets },

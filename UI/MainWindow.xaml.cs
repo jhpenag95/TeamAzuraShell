@@ -213,7 +213,7 @@ public partial class MainWindow : Window
         : Design.IsIsla(S)
         ? "Tema Isla: al abrir, la ventana sale de la isla negra y se estira hasta su lugar con un rebote suave; al cerrar, se encoge y vuelve a la isla; al minimizar y restaurar, viaja al dock como una píldora."
         : Design.IsMecha(S)
-        ? "Tema Neo Mecha: al abrir, un tajo rojo cruza la ventana en diagonal con líneas de velocidad y la viñeta entra de golpe con su sombra roja; al cerrar, la ventana se parte por la diagonal y las mitades salen despedidas; al minimizar y restaurar, viaja al dock dejando líneas de velocidad."
+        ? "Tema Neo Mecha: al abrir, un tajo ámbar cruza la ventana en diagonal con líneas de velocidad y la viñeta entra de golpe con su sombra ámbar; al cerrar, la ventana se parte por la diagonal y las mitades salen despedidas; al minimizar y restaurar, viaja al dock dejando líneas de velocidad."
         : Design.IsNexus(S)
         ? "Tema Cyan Nexus: al abrir, un marco biselado de línea fina aparece con marcas cian en las esquinas y un barrido de luz recorre la ventana de arriba abajo; al cerrar, el marco se contrae y se apaga; al minimizar y restaurar, viaja al dock y vuelve, sin rebotes."
         : Design.IsHud(S)
@@ -891,7 +891,7 @@ public partial class MainWindow : Window
         (CursorScheme.Coral, "Coral", "Caricatura: formas gruesas, contorno marcado y molinete.", "Coral"),
         (CursorScheme.Cumbre, "Cumbre", "Estilo de escritorio Mac: flecha negra con borde blanco, mano blanca y anillo azul.", "Cumbre"),
         (CursorScheme.Nexus, "Cyan Nexus", "Dardo angular de pizarra con contorno hielo y filete cian.", "Nexus"),
-        (CursorScheme.Mecha, "Neo Mecha", "Tajo rojo con contorno de tinta grueso, sombra dura y filo blanco.", "Mecha"),
+        (CursorScheme.Mecha, "Neo Mecha", "Tajo ámbar con contorno de tinta grueso, sombra dura y filo blanco.", "Mecha"),
         (CursorScheme.Windows, "Windows", "Los cursores originales del sistema.", null),
     };
 

@@ -22,6 +22,12 @@ internal static class Assets
     public static bool CursorFilesUpdated { get; internal set; }
 
     /// <summary>
+    /// Fondos cuyo archivo cambió en esta versión (mismo nombre, imagen nueva): hay que volver a ponerlos aunque la ruta
+    /// sea la misma, porque Windows muestra su copia del fondo anterior.
+    /// </summary>
+    internal static readonly HashSet<string> UpdatedWallpapers = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
     /// Copia fondos, videos, sonidos y cursores incluidos en el .exe. Si ya se copiaron con esta misma compilación
     /// (marca con su identificador) no se vuelve a leer nada: al iniciar sesión el disco está ocupado y releer
     /// decenas de MB retrasaría el tema.
@@ -72,6 +78,7 @@ internal static class Assets
                 using var f = File.Create(target);
                 s.CopyTo(f);
                 if (name.StartsWith("cur/")) CursorFilesUpdated = true;
+                if (name.StartsWith("wall/")) UpdatedWallpapers.Add(target);
             }
             catch (IOException) { complete = false; } // en uso: se actualizará en el próximo inicio
         }

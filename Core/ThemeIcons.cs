@@ -769,85 +769,22 @@ internal sealed class NexusIcons : IconPainter
 /// </summary>
 internal sealed class MechaIcons : IconPainter
 {
-    /// <summary>Viñeta inclinada (paralelogramo): el borde superior adelantado a la derecha.</summary>
-    internal static Geometry Panel(Rect r, double slant)
-    {
-        var g = new StreamGeometry();
-        using (var x = g.Open())
-        {
-            x.BeginFigure(new Point(r.Left + slant, r.Top), true, true);
-            x.LineTo(new Point(r.Right, r.Top), true, false);
-            x.LineTo(new Point(r.Right - slant, r.Bottom), true, false);
-            x.LineTo(new Point(r.Left, r.Bottom), true, false);
-        }
-        g.Freeze();
-        return g;
-    }
-
-    /// <summary>Trama de puntos (semitono) que se desvanece hacia el centro desde una esquina.</summary>
-    internal static void Halftone(DrawingContext dc, Rect r, Color c, double alpha)
-    {
-        var br = new SolidColorBrush(Color.FromArgb((byte)(alpha * 255), c.R, c.G, c.B));
-        br.Freeze();
-        for (double y = r.Top + 3; y < r.Bottom; y += 7)
-            for (double x = r.Left + 3; x < r.Right; x += 7)
-            {
-                double k = 1 - ((x - r.Left) / r.Width + (r.Bottom - y) / r.Height) / 1.2;
-                if (k <= 0.05) continue;
-                dc.DrawEllipse(br, null, new Point(x, y), 1.6 * k, 1.6 * k);
-            }
-    }
-
     public override void Paint(DrawingContext dc, string glyph, Color hue, IconState st, bool dark)
     {
-        var red = Design.MechaRed;
-        bool hover = st == IconState.Hover, on = st == IconState.Active;
-        var r = new Rect(5, 8, 84, 80);
-        var shape = Panel(r, 14);
-        // sombra dura desplazada: acero en reposo, roja al pasar o activa
-        dc.PushTransform(new TranslateTransform(6, 5));
-        dc.DrawGeometry(new SolidColorBrush(on || hover ? red : Color.FromRgb(0x26, 0x3B, 0x4B)), null, shape);
-        dc.Pop();
-        dc.DrawGeometry(Vertical(Color.FromRgb(0x1E, 0x2A, 0x36), Design.MechaObsidian), new Pen(new SolidColorBrush(Color.FromRgb(0x03, 0x05, 0x08)), 3.4) { LineJoin = PenLineJoin.Miter }, shape);
-        dc.PushClip(shape);
-        Halftone(dc, new Rect(5, 52, 44, 36), Design.MechaWhite, 0.10);
-        // tajo rojo en diagonal en la esquina superior derecha
-        var slash = new StreamGeometry();
-        using (var x = slash.Open())
-        {
-            x.BeginFigure(new Point(66, 8), true, true);
-            x.LineTo(new Point(89, 8), true, false);
-            x.LineTo(new Point(89, 14), true, false);
-            x.LineTo(new Point(78, 30), true, false);
-            x.LineTo(new Point(62, 30), true, false);
-        }
-        slash.Freeze();
-        dc.DrawGeometry(new SolidColorBrush(red), null, slash);
-        dc.Pop();
-        // símbolo blanco con contragolpe (rojo si es la función activa; cian como contrapunto si no)
-        var sym = Symbol(glyph, 44);
-        dc.PushTransform(new TranslateTransform(2.5, 2.5));
-        dc.DrawGeometry(new SolidColorBrush(on ? red : A(hue == red ? Design.MechaCyan : hue, 0.85)), null, sym);
-        dc.Pop();
-        dc.DrawGeometry(new SolidColorBrush(Design.MechaWhite), null, sym);
+        // cápsula de armadura ilustrada (MechaKit) con el símbolo en relieve; estados: hover y activo encienden la luz
+        if (st == IconState.Disabled) dc.PushOpacity(0.45);
+        MechaKit.SymbolTile(dc, Symbol(glyph, 44), st switch { IconState.Hover => 1, IconState.Active => 2, _ => 0 });
+        if (st == IconState.Disabled) dc.Pop();
     }
 
-    // barra: símbolo blanco frío, recto y limpio
+    // barra: símbolo con un volumen sutil (luz arriba, algo más apagado abajo), nítido a 16 px
     public override void PaintSymbol(DrawingContext dc, string glyph, Color fg, Color accent, bool dark) =>
-        dc.DrawGeometry(new SolidColorBrush(fg), null, Symbol(glyph, 96));
+        dc.DrawGeometry(new LinearGradientBrush(fg, Mix(fg, Color.FromRgb(0x7F, 0x95, 0xA6), 0.35), 90), null, Symbol(glyph, 96));
 
     public override void PaintBattery(DrawingContext dc, double level, bool charging, Color fg, Color accent, bool dark)
     {
-        // batería inclinada con barras de energía en diagonal (blanco; rojo energético cuando queda poca)
-        var body = new Rect(8, 20, 144, 60);
-        dc.DrawGeometry(null, new Pen(new SolidColorBrush(A(fg, 0.7)), 6) { LineJoin = PenLineJoin.Miter }, Panel(body, 12));
-        dc.DrawRectangle(new SolidColorBrush(A(fg, 0.7)), null, new Rect(156, 38, 10, 24));
-        double lv = Math.Clamp(level, 0, 1);
-        var c = charging ? Design.MechaCyan : lv <= 0.2 ? Design.MechaRed : fg;
-        int cells = 6, lit = (int)Math.Ceiling(lv * cells - 0.01);
-        for (int i = 0; i < cells; i++)
-            dc.DrawGeometry(new SolidColorBrush(i < Math.Max(1, lit) ? c : A(fg, 0.10)), null, Panel(new Rect(22 + i * 20, 31, 16, 38), 6));
-        if (charging) Bolt(dc, fg);
+        // batería de bordes suaves: cian al cargar, rojo energético cuando queda poca
+        BatteryShape(dc, level, charging, fg, charging ? Design.MechaCyan : level <= 0.2 ? Design.MechaAlert : fg, 16, 3);
     }
 
     // emblema: casco samurái de anime (cimera en V roja, visor blanco) dentro de un tajo
@@ -865,7 +802,7 @@ internal sealed class MechaIcons : IconPainter
             x.LineTo(new Point(18, 32), true, false);
         }
         crest.Freeze();
-        dc.DrawGeometry(new SolidColorBrush(Design.MechaRed), null, crest);
+        dc.DrawGeometry(new SolidColorBrush(Design.MechaAmber), null, crest);
         var helm = new StreamGeometry();
         using (var x = helm.Open())
         {

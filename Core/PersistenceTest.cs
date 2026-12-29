@@ -31,6 +31,11 @@ internal static class PersistenceTest
             var r = Settings.Load();
             Check("cerrar y abrir: se recupera Neo Mecha", r.Design == UiDesign.Mecha && r.ThemeActive && r.Accent == Design.MechaAccent && !r.FirstRun);
 
+            // 2b. Neo Mecha guardado con el rojo de antes: pasa al ámbar
+            s.Accent = "#F05268"; s.Save();
+            Check("Neo Mecha con el rojo anterior: pasa al ámbar", Settings.Load().Accent == Design.MechaAccent && Design.MechaAccent == "#FF9A3C");
+            s.Accent = Design.MechaAccent; s.Save();
+
             // 3. varios cambios seguidos: manda el último y el anterior queda de respaldo
             foreach (var d in new[] { UiDesign.Cumbre, UiDesign.Nexus, UiDesign.Isla, UiDesign.Hud }) { s.Design = d; s.Save(); }
             Check("varios cambios: se recupera el último (Neo Fluent)", Settings.Load().Design == UiDesign.Hud);

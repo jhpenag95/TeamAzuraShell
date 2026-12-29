@@ -151,8 +151,8 @@ public partial class MainWindow
 
         var accent = ThemeService.ParseColor(IsApplied(p) ? S.Accent : p.Accent);
         bool hud = p.Design == UiDesign.Hud, isla = p.Design == UiDesign.Isla, mac = p.Design == UiDesign.Cumbre, mecha = p.Design == UiDesign.Mecha, nexus = p.Design == UiDesign.Nexus || mecha;
-        // líneas finas: azul hielo (Cyan Nexus) o rojo energético (Neo Mecha, con un ícono en cian)
-        Color Ln(byte a) => mecha ? Color.FromArgb(a, 0xF0, 0x52, 0x68) : Color.FromArgb(a, 0x7D, 0xD3, 0xFC);
+        // líneas finas: azul hielo (Cyan Nexus) o ámbar industrial (Neo Mecha, con un ícono en cian)
+        Color Ln(byte a) => mecha ? Color.FromArgb(a, 0xFF, 0x9A, 0x3C) : Color.FromArgb(a, 0x7D, 0xD3, 0xFC);
         var ice2 = mecha ? Color.FromRgb(0x55, 0xC7, 0xE8) : Color.FromRgb(0x7D, 0xD3, 0xFC);
         Color glass = mecha ? Color.FromArgb(0xC0, 0x15, 0x1F, 0x29) : nexus ? Color.FromArgb(0xB0, 0x12, 0x22, 0x2F) : dark ? Color.FromArgb(0x8C, 0x1C, 0x1C, 0x22) : Color.FromArgb(0xB4, 0xF4, 0xF4, 0xF6);
         if (nexus) { var wp = Thumb(p.WallpaperFile(true)); if (wp != null) bg.Background = new ImageBrush(wp) { Stretch = Stretch.UniformToFill }; } // siempre oscuro

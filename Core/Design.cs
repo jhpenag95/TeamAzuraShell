@@ -24,13 +24,15 @@ public static class Design
     public static readonly Color NexusSlate = Color.FromRgb(0x12, 0x22, 0x2F);
     public static readonly Color NexusIce = Color.FromRgb(0x7D, 0xD3, 0xFC);
     public static readonly Color NexusText = Color.FromRgb(0xE2, 0xE8, 0xF0);
-    // Neo Mecha: negro obsidiana, grafito mecánico, azul acero, cian tecnológico, rojo energético y blanco frío
-    public const string MechaAccent = "#F05268";   // rojo energético: el color principal del tema
+    // Neo Mecha: negro obsidiana, grafito mecánico, azul acero, cian tecnológico, ámbar industrial y blanco frío
+    public const string MechaAccent = "#FF9A3C";   // ámbar industrial: el color principal del tema (luces de cabina, metal caliente)
     public static readonly Color MechaCyan = Color.FromRgb(0x55, 0xC7, 0xE8);
     public static readonly Color MechaObsidian = Color.FromRgb(0x0B, 0x11, 0x18);
     public static readonly Color MechaGraphite = Color.FromRgb(0x15, 0x1F, 0x29);
     public static readonly Color MechaSteel = Color.FromRgb(0x26, 0x3B, 0x4B);
-    public static readonly Color MechaRed = Color.FromRgb(0xF0, 0x52, 0x68);
+    public static readonly Color MechaAmber = Color.FromRgb(0xFF, 0x9A, 0x3C);
+    /// <summary>Solo para avisos (batería baja): el ámbar del tema no debe confundirse con una alerta.</summary>
+    public static readonly Color MechaAlert = Color.FromRgb(0xE5, 0x48, 0x4D);
     public static readonly Color MechaWhite = Color.FromRgb(0xDC, 0xE7, 0xEF);
     const string InterUri = "pack://application:,,,/Assets/Fonts/";
 

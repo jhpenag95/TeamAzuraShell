@@ -736,7 +736,7 @@ internal sealed class DockIcons : Window
             bool fg = g?.HasForeground == true;
             m.Width = fg ? 18 : 7;
             m.Height = 3;
-            m.Fill = new SolidColorBrush(fg ? Design.MechaRed : Design.WithA(Design.MechaWhite, 0.75));
+            m.Fill = new SolidColorBrush(fg ? Design.MechaAmber : Design.WithA(Design.MechaWhite, 0.75));
             m.RenderTransformOrigin = new Point(0.5, 0.5);
             m.RenderTransform = new SkewTransform(-40, 0);
         }
@@ -883,10 +883,21 @@ internal sealed class DockIcons : Window
         view.MouseLeftButtonUp += (s, e) => Click((Item)((FrameworkElement)s).Tag, e);
         view.MouseRightButtonUp += (s, e) => { Menu((Item)((FrameworkElement)s).Tag); e.Handled = true; };
         view.MouseUp += (s, e) => { if (e.ChangedButton == MouseButton.Middle) NewInstance((Item)((FrameworkElement)s).Tag); };
-        view.MouseEnter += (s, _) => ShowLabel((Item)((FrameworkElement)s).Tag);
+        view.MouseEnter += (s, _) => { var i = (Item)((FrameworkElement)s).Tag; ShowLabel(i); MechaHover(i, true); };
+        view.MouseLeave += (s, _) => MechaHover((Item)((FrameworkElement)s).Tag, false);
         it.View = view;
         _items.Add(it);
         _row.Children.Add(view);
+    }
+
+    /// <summary>Neo Mecha: al pasar el ratón, la cápsula emite una luz cian suave (no si está animando la apertura).</summary>
+    void MechaHover(Item it, bool on)
+    {
+        if (!Mecha || it.Holder is not { } h || it.Kind == Kind.Separator) return;
+        if (on && h.Effect == null)
+            h.Effect = new System.Windows.Media.Effects.DropShadowEffect { Color = Design.MechaCyan, BlurRadius = 14, ShadowDepth = 0, Opacity = 0.55 };
+        else if (!on && h.Effect is System.Windows.Media.Effects.DropShadowEffect { BlurRadius: 14 } && !h.Effect.HasAnimatedProperties)
+            h.Effect = null;
     }
 
     // ---------------------------------------------------------------- globos, apertura
@@ -934,7 +945,7 @@ internal sealed class DockIcons : Window
             case UiDesign.Mecha:
                 // Neo Mecha: placa roja energética con esquinas mínimas (el aviso es el único rojo grande)
                 b.CornerRadius = new CornerRadius(2);
-                b.Background = new SolidColorBrush(Design.MechaRed);
+                b.Background = new SolidColorBrush(Design.MechaAmber);
                 b.BorderBrush = new SolidColorBrush(Color.FromArgb(0x99, 0x0B, 0x11, 0x18));
                 b.BorderThickness = new Thickness(1);
                 b.Effect = null;

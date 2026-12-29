@@ -39,7 +39,7 @@ internal sealed class WallpaperService : IDisposable
                 StopSlides();
                 StopVideo(restoreStatic: false);
                 var wp = dark ? s.WallpaperDark : s.WallpaperLight;
-                if (wp != null && (modeChanged || !SameAsCurrent(wp))) ThemeService.SetWallpaper(wp);
+                if (wp != null && (modeChanged || !SameAsCurrent(wp) || Assets.UpdatedWallpapers.Remove(wp))) ThemeService.SetWallpaper(wp);
                 break;
 
             case WallpaperKind.Presentacion:
