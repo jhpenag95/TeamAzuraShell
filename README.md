@@ -1,0 +1,38 @@
+# TeamAzuraShell
+
+**Azura Shell** es una aplicación de escritorio en C# (.NET 8, WPF) que da a Windows 11 un aspecto renovado con
+temas completos (Azura, Neo Fluent, Isla y Cumbre): dock, barra superior, isla dinámica, widgets de escritorio,
+animaciones de ventanas, cursores, fondos y modo claro/oscuro. Es un único ejecutable, de bajo consumo, y cada cambio
+que hace en el sistema se puede revertir.
+
+## Requisitos
+
+- Windows 11
+- [SDK de .NET 8](https://dotnet.microsoft.com/download/dotnet/8.0)
+
+## Compilar y ejecutar
+
+```bash
+dotnet build -c Debug
+dotnet run
+```
+
+Ejecutable para distribuir (un solo archivo, sin instalar .NET):
+
+```bash
+dotnet publish -c Release -o dist
+```
+
+## Estructura
+
+| Carpeta | Contenido |
+|---|---|
+| `Core/` | Servicios: temas, ajustes, fondos, notificaciones, isla, widgets, arranque |
+| `UI/` | Ventanas y controles: dock, barra superior, isla, widgets, animaciones, configuración |
+| `Assets/` | Íconos, cursores y fuentes (Inter, licencia SIL OFL: `Assets/Fonts/Inter-LICENSE.txt`) |
+| `docs/LEEME.md` | Guía de uso completa |
+
+## Seguridad
+
+Azura Shell no desactiva Windows Defender, Windows Update, UAC ni otros mecanismos de seguridad. Guarda copia de la
+configuración original y ofrece restaurarla (`AzuraShell.exe --restaurar`).

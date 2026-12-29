@@ -1,0 +1,10 @@
+# compilación
+bin/
+obj/
+dist/
+publish/
+*.user
+.vs/
+.vscode/*
+!.vscode/extensions.json
+*.log

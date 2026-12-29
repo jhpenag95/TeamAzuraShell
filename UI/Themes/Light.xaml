@@ -1,0 +1,17 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="TopBarTint" Color="#A6F2F6FD" />
+    <SolidColorBrush x:Key="MenuBg" Color="#F7F7F9FD" />
+    <SolidColorBrush x:Key="WindowTint" Color="#B3F2F6FD" />
+    <SolidColorBrush x:Key="SidebarTint" Color="#66E6EEFA" />
+    <SolidColorBrush x:Key="CardBg" Color="#B3FFFFFF" />
+    <SolidColorBrush x:Key="CardHover" Color="#E6FFFFFF" />
+    <SolidColorBrush x:Key="CardBorder" Color="#1F0F2557" />
+    <SolidColorBrush x:Key="ControlBg" Color="#E6FFFFFF" />
+    <SolidColorBrush x:Key="ControlBorder" Color="#330F2557" />
+    <SolidColorBrush x:Key="Text" Color="#0F1E40" />
+    <SolidColorBrush x:Key="SubText" Color="#4E5F80" />
+    <SolidColorBrush x:Key="NavSelected" Color="#1A0F2557" />
+    <SolidColorBrush x:Key="TrackOff" Color="#330F2557" />
+    <SolidColorBrush x:Key="ThumbOff" Color="#5A6B8C" />
+</ResourceDictionary>

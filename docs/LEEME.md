@@ -1,0 +1,434 @@
+# Azura Shell — Guía, cambios y restauración
+
+Azura Shell es un solo programa (`AzuraShell.exe`) que da a Windows 11 un aspecto inspirado en macOS y otros estilos,
+sin reemplazar archivos del sistema, sin desactivar la seguridad y sin herramientas de terceros.
+Todo se controla desde su panel (doble clic en el ícono de la bandeja o abriendo el .exe).
+
+## Temas
+
+| Tema | Estilo |
+|---|---|
+| **Cumbre (estilo Mac)** | Vidrio neutro, tipografía Inter, barra de menú plana, botones semáforo, íconos squircle, carpetas celestes, cursores negros, fondo de montañas, efecto genio, sonidos suaves |
+| Azura | Azul oscuro con transparencias y brillos |
+| Neo Fluent | Futurismo premium: evolución de Windows 11 en azul noche, azul eléctrico y violeta |
+| Isla | Grafito con una isla dinámica arriba (hora, música, batería, uso de IA) |
+
+### Cómo funcionan los temas (página «Temas»)
+
+1. **Elige un tema** en su tarjeta (vista previa con su fondo real, descripción y componentes) y pulsa **Aplicar tema**.
+2. Azura aplica todo el paquete pieza por pieza y muestra el **progreso y el resultado de cada componente**
+   (✓ aplicado, ⚠ aviso con el motivo, ✕ error con el motivo).
+3. **Personalizar**: dentro del tema hay un interruptor por componente (efectos en ventanas, botones, marco,
+   animaciones, transparencias, tipografía, fondo, cursores, íconos de apps, íconos de carpetas, dock, barra superior,
+   isla, Inicio, widgets, Explorador estilo Finder, sonidos y pantalla de bloqueo). Apagar uno no toca los demás;
+   «Ajustar» lleva a sus opciones finas.
+4. **Tus cambios se recuerdan por tema**: si en Cumbre apagas el dock o eliges otros cursores, otro fondo u otro
+   color, al volver a Cumbre se respetan. En un tema que no está aplicado, los interruptores guardan la preferencia
+   para cuando lo apliques.
+5. **Restablecer tema** borra lo personalizado de ese tema y lo deja como viene.
+
+Apagar **Fondo** o **Cursores** devuelve el fondo o los cursores que tenías antes de Azura. Los recursos (fuentes,
+sonidos, cursores, fondos) van dentro de Azura y se comparten entre temas: nada se instala dos veces.
+
+Para añadir un tema nuevo (desarrollo): un valor en `UiDesign`, su paleta en `Core/Design.cs` y un perfil en
+`Core/ThemeProfiles.cs` (piezas incluidas, cuáles vienen encendidas, color, fondo, cursores, botones, tipografía,
+sonidos y widgets por defecto).
+
+### Íconos por tema
+
+Cada tema tiene su propio paquete de íconos, dibujado en vectores (nítido a cualquier tamaño), que cambia solo
+al cambiar de tema, color o modo claro/oscuro:
+
+- **Cumbre**: íconos de colores con acabado de **cristal líquido**. Cada función o app conserva su color (Wi-Fi
+  azul, sonido rosa, widgets verde, terminal verde…) en el símbolo, con volumen y brillo propio; lo rodea una ficha
+  de vidrio esmerilado translúcido con sombra suave, luz ambiental del mismo color debajo, refracción en el canto,
+  reflejo arriba, destello y borde de luz. Activo (seleccionado o encendido): el cristal se llena del color y el
+  símbolo pasa a blanco. En la barra superior, versiones compactas del mismo símbolo de color con su brillo. En el
+  dock, los logos de marca se ven enteros y a color dentro de un cristal teñido con el color dominante del logo.
+- **Azura**: gemas de cristal redondas con reflejo y halo del color de énfasis.
+- **Neo Fluent**: fichas de cristal oscuro con esquinas de Windows 11, borde fino de luz, luz ambiental azul → violeta y símbolo blanco limpio.
+- **Isla**: fichas de grafito muy redondeadas con el símbolo en degradado lavanda.
+
+Estados: normal, cursor encima, activo (seleccionado) y deshabilitado. Se usan en el menú de ajustes, los
+componentes de cada tema, efectos y widgets, la isla dinámica, la configuración rápida, las notificaciones y el
+Inicio. Los íconos de apps del dock y del Inicio y los de carpetas del Explorador ya tienen versión propia por tema.
+Para un tema nuevo se agrega un paquete en `Core/ThemeIcons.cs`.
+
+### Neo Fluent (antes «HUD futurista»)
+
+Rediseño completo del antiguo HUD: una evolución futurista de Windows 11, sin cuadrículas, marcos de visor ni neón.
+
+- **Fondo «Neo Fluent»** (nuevo, original): flor de luz de pétalos translúcidos azul eléctrico y violeta sobre azul
+  noche (oscuro) o blanco perla (claro).
+- **Superficies**: Mica/Acrylic grafito azul noche, velo blanco leve en tarjetas, borde de 1 px más claro arriba
+  (el trazo de Fluent), sombras suaves; esquinas de Windows 11 (10 px superficies, 5–7 px controles).
+- **Tipografía**: Segoe UI Variable (ya no Bahnschrift). **Énfasis**: azul eléctrico `#3D7BFF`, con violeta
+  `#8B5CF6` solo como luz ambiental (barra superior, indicadores, isla, animaciones).
+- **Barra superior**: acrílico grafito con una luz azul → violeta muy tenue desde el centro; cápsulas como los
+  controles de Windows 11.
+- **Dock**: indicador en píldora de Windows 11 (más largo en la app activa), separadores neutros, íconos de cristal
+  oscuro, salto corto al abrir.
+- **Ventanas**: botones Fluent con las proporciones de Windows 11 (cerrar en rojo Fluent, maximizar con luz azul →
+  violeta); la ventana de ajustes usa también los botones de Windows 11 a la derecha. Borde normal de Windows 11.
+- **Animaciones**: la ventana sube y se asienta con un leve zoom, con un halo azul → violeta que se desvanece.
+- **Isla, widgets, notificaciones y configuración rápida**: radios y superficies del mismo lenguaje.
+- Cursores Aurora (grafito azul noche con un filete interior azul → violeta) en lugar de Neón.
+- Si tenías guardado el cian del HUD anterior, pasa solo al azul eléctrico. El nombre interno sigue siendo «Hud»
+  para que la configuración guardada siga funcionando.
+
+### Íconos de la barra superior y del dock
+
+Los indicadores de las dos barras (Wi-Fi o cable, volumen, batería, bandeja, búsqueda), los de la configuración
+rápida y los de los menús contextuales ya no usan la fuente de íconos de Windows: los dibuja el paquete del tema
+activo y cambian solos al cambiar de tema, sin reiniciar:
+
+| | Símbolos | Batería (nivel real, verde al cargar, roja ≤ 20 %) | Dock |
+|---|---|---|---|
+| **Cumbre** | de color, con brillo de cristal | cápsula de cristal con relleno verde brillante | cristal líquido de color, punto neutro, globo rojo, rebote al abrir |
+| **Azura** | cristal con halo del énfasis | gema con reflejo | punto con halo, globo de gema, rebote con pulso de brillo |
+| **Neo Fluent** | limpios, del color del texto con un leve paso al azul | redondeada de Windows 11, relleno azul → violeta | píldora de Windows 11 (larga en la app activa), globo azul → violeta, salto corto con luz violeta; emblema de flor de luz |
+| **Isla** | dos tonos (texto → lavanda) | píldora lavanda | píldora lavanda, globo lavanda, rebote suave; emblema de isla |
+
+### Inicio («Neo Fluent Start»)
+
+El menú Inicio nativo de Windows 11 no permite cambiar su diseño: las herramientas que lo hacen parchean DLL del
+sistema o se inyectan en el Explorador, y eso va contra las reglas de seguridad de Azura. Por eso Azura usa su propio
+lanzador, que se abre con la tecla Windows o con el botón de Inicio del dock. El Inicio de Windows queda intacto: al
+desactivar «Usar el Inicio de Azura» (Ajustes → Inicio) vuelve al instante, sin reiniciar. Es una sola ventana que se
+oculta al cerrarla, sin procesos aparte.
+
+- **Encabezado**: saludo con el nombre de la cuenta; accesos a configuración rápida, Explorador, Configuración y
+  temas; búsqueda destacada.
+- **Favoritas**: cuadrícula de apps fijadas. Se ordenan arrastrando, y con clic derecho se puede fijar, quitar,
+  mover, fijar en el dock o ejecutar como administrador.
+- **Recomendado**: más usadas, apps recientes y archivos recientes. Los datos salen del propio historial de uso de
+  Windows (solo se lee) más lo que se abre desde Azura.
+- **Todas las apps**: lista alfabética con letras y una barra de categorías (Productividad, Internet, Multimedia,
+  Desarrollo, Sistema, Otras), con la cantidad de apps de cada una.
+- **Búsqueda instantánea**: apps, páginas de Configuración y archivos recientes, más «Buscar en mis archivos».
+- **Pie**: perfil (configuración de la cuenta, opciones de inicio de sesión, bloquear, cambiar de usuario, cerrar
+  sesión) y botones de energía a la vista. Reiniciar y Apagar piden un segundo clic: el botón se pone rojo 3 segundos.
+- **Teclado**:
+  - flechas entre fichas y listas; Intro abre;
+  - Tab cambia de vista o de categoría; RePág y AvPág cambian de página en Cumbre;
+  - Esc borra la búsqueda, vuelve atrás o cierra.
+- **Animaciones**:
+  - en el panel, sube desde el dock junto con el vidrio y el contenido llega un instante después;
+  - en Cumbre, el fondo se oscurece y la cuadrícula llega con un zoom suave;
+  - las páginas se deslizan, y las fichas reaccionan al pasar y al pulsar.
+
+| Tema | Aspecto del Inicio |
+|---|---|
+| **Cumbre** | A pantalla completa, como un Launchpad: escritorio desenfocado, búsqueda centrada, categorías en cápsulas, estante de recientes de cristal, cuadrícula paginada de íconos de cristal líquido con puntos de página; clic en el vacío para cerrar |
+| **Neo Fluent** | Panel grafito noche con luz azul arriba y violeta abajo, pestañas con subrayado de luz, campo de búsqueda con línea de énfasis de Windows 11 y selección con píldora azul → violeta |
+| **Azura** | Panel de cristal azul con halo del color de énfasis, selector de vista en cápsula del énfasis, búsqueda con halo al escribir e íconos de esfera |
+| **Isla** | Panel de formas blandas y amplias, luz lavanda suave, selector en cápsula blanca y resaltados sin bordes |
+
+Limitaciones:
+- el desenfoque de fondo lo pone Windows sobre todo el rectángulo de la ventana, así que no se puede animar su
+  opacidad; por eso el panel se anima moviéndolo;
+- las categorías se deducen del nombre de cada app; las que no encajan van a «Otras».
+
+El botón de Inicio del dock también es del tema (Apps en Cumbre, logo de Azura en Azura, ícono del paquete en Neo Fluent e
+Isla). Los globos muestran cuántas notificaciones de Windows tiene cada app (se consultan cada 10 s; si Windows no
+da permiso a las notificaciones, no aparecen).
+
+Íconos de apps en el dock: **Cumbre** cristal líquido con el color propio de cada app; **Azura** esferas de cristal con
+reflejo y halo; **Neo Fluent** fichas de cristal oscuro con el logo a color, como Windows 11; **Isla** fichas de grafito con el logo en dos tonos lavanda.
+
+**Limitación:** los logos de marcas (Brave, Firefox, VS Code…) no se redibujan, por derechos de marca: se usa el
+ícono instalado de la app; en Azura, Cumbre y Neo Fluent va a color dentro de la placa del tema, y en Isla se tiñe en
+memoria con los colores del tema (se reconoce por su silueta, pero pierde los detalles internos). Las apps de
+Windows (Explorador, Terminal, Configuración, Papelera…) tienen ícono propio dibujado para cada tema.
+
+### Isla dinámica (todos los temas)
+
+Una píldora arriba al centro, presente en **todos los temas** con la piel de cada uno: vidrio líquido en Cumbre
+(casi negro en oscuro, blanco en claro, con reflejo arriba y canto de luz fino), grafito con canto lavanda en Isla,
+cristal azul noche en Azura y acrílico azul noche con canto azul → violeta y una luz tenue abajo en Neo Fluent. Se activa al aplicar cualquier tema y se enciende o
+apaga **una sola vez para todos** (página Temas → componente «Isla dinámica», o Barra superior).
+
+| Qué muestra | De dónde sale (información real) |
+|---|---|
+| Música: carátula (clic = abrir la app), título, artista, controles que la app admite, barra con tiempo y duración (arrastrable si la app permite saltar); ecualizador en reposo | Sesión multimedia de Windows (Spotify, navegadores…) |
+| Notificaciones de apps (aviso con logo; clic abre la app) | Centro de notificaciones de Windows (al momento: menos de 1 s; sin banner de Windows duplicado) |
+| Descargas en curso (tamaño y velocidad) y terminadas (abrir o mostrar en carpeta) | Archivos parciales de los navegadores en la carpeta Descargas |
+| Pila animada mientras carga, «Cargando» / «Carga completa» / «Conectado, sin cargar» / «Usando la batería» con tiempo estimado, aviso al conectar o desconectar, batería baja (20 % y 10 %) | Informe de batería y avisos de energía de Windows |
+| Volumen al cambiarlo (nivel que sube o baja, silencio, audífonos) y cambio de salida de audio | Avisos de Core Audio (sin lecturas periódicas) |
+| Wi-Fi (con su nombre) o cable conectado, sin conexión, Internet perdido o recuperado | Avisos de red y de conectividad de Windows |
+| Bluetooth activado o desactivado; dispositivos Bluetooth y USB que se conectan o desconectan, con su nombre | Radio y vigilante de dispositivos de Windows |
+| Micrófono y cámara en uso (punto naranja y verde, con la app) | Registro de privacidad de Windows (lectura cada 3 s) |
+| Temporizador (1 a 25 min) con anillo de progreso, cronómetro y Pomodoro (4 × 25 min de enfoque con descansos de 5 y 15), con pausa, saltar fase y detener | Propios de la isla |
+| Apps abiertas (acceso a la vista de tareas), app que no responde | Ventanas abiertas |
+| Alertas: CPU o memoria saturadas, límite de Claude al 80/95 %, reinicio pendiente por actualizaciones | Medidas del sistema cada 5 s, sin WMI |
+
+- **Reposo**: la actividad más importante (temporizador, descarga, app colgada), la música o la hora.
+- **Avisos**: se estira unos segundos; si el cursor está encima, espera. Clic = su acción.
+- **Desplegada** (cursor encima o clic): música o la hora, «En curso» con progreso y botones, «Recientes» y accesos.
+- **Quitar entradas**:
+  - cada aviso de «Recientes» tiene una × para quitarlo, y «Borrar» vacía la lista;
+  - las descargas en curso también tienen una ×;
+  - una descarga que deja de avanzar durante 1 minuto (cancelada o en pausa, con el archivo parcial abandonado) se deja de mostrar sola, y vuelve si se reanuda.
+- Con un juego o video a pantalla completa se oculta y no muestra avisos (salvo alertas). No toma el foco
+  y lo transparente deja pasar el ratón. Sus lecturas existen solo mientras la isla está encendida.
+- **Prioridades**: los avisos esperan en una cola ordenada: alertas → música → cargador y temporizador →
+  notificaciones → descargas y dispositivos → red → volumen. Uno más importante interrumpe el visible, que vuelve
+  a la cola; nunca se superponen y al terminar la isla vuelve a lo que mostraba. Máximo 4 en espera; el volumen
+  y otra información pasajera se descartan si esperan más de 4 s.
+- **Avisos que se actualizan**: el volumen mientras se mueve (o el estado del cargador) cambia en su sitio,
+  con la barra deslizándose del valor viejo al nuevo, sin parpadeos ni cola.
+- **Notificaciones**: tarjeta compacta que entra con un pequeño desplazamiento y rebote del ícono; con el cursor
+  encima se amplía para leer el texto completo (hasta 4 líneas).
+- **Música**: los controles que la app no admite se ven atenuados (nunca se simulan); en pausa la carátula se
+  atenúa y dice «En pausa». La barra avanza sola (se interpola; la app solo avisa al cambiar).
+- **Cada función se apaga por separado** (Barra superior → «Isla dinámica: funciones»): centro multimedia,
+  animación de carga, volumen, red, dispositivos, notificaciones y descargas. Apagada, su fuente ni se crea.
+- **Temas**: cada piel define también el movimiento y el color de las barras (Neo Fluent preciso y con el énfasis
+  atenuado, Azura con su énfasis, Cumbre e Isla con rebote suave y barras del color del texto). Un tema nuevo
+  solo declara su piel en `Design.IslandLook`; la lógica es la misma.
+- **Sin duplicados**: el mismo aviso (tipo, título y texto) en menos de 20 s se descarta, y también la notificación
+  de la app de música que solo repite la canción que la isla acaba de anunciar.
+- **No se queda abierta**: fijada con clic, se recoge sola tras 8 s sin el cursor encima (o con un clic fuera).
+- **Pantalla completa**: además del tamaño de la ventana activa, consulta a Windows si hay un juego Direct3D
+  exclusivo o el modo presentación.
+- **Permiso de notificaciones**: si Windows no lo da, la isla lo indica en «Recientes» y lo vuelve a comprobar
+  cada minuto (antes dejaba de intentarlo hasta reiniciar).
+- **Una sola identidad con la barra superior**: cada tema define un único material para la barra (tinte, velo,
+  luz y canto) y la isla se deriva de él: arriba tiene el mismo tono que muestra la barra, y hacia abajo el mismo
+  color se vuelve más denso para que el contenido se lea sobre cualquier ventana. El canto es la línea de luz de la
+  barra y en Neo Fluent la isla repite su luz azul → violeta. Al cambiar de tema o de modo, las dos cambian juntas.
+- **Material y bordes**: con las transparencias del sistema activadas, la isla es vidrio de verdad: una ventana
+  propia debajo desenfoca lo que hay detrás (capa de composición de Windows) con la misma forma exacta, y encima
+  va el tinte translúcido del tema. Sin sombra exterior, sin borde ni esquinas de ventana de Windows 11: el canto de
+  luz va por dentro de la forma. El radio de las esquinas es el mismo en reposo, aviso y desplegada (lo fija cada
+  tema), y el contenido se recorta con esa curva. Al crecer, el vidrio va un instante por detrás del contenido para
+  que nunca asome un marco. Sin transparencias, la superficie es sólida del mismo color.
+- **Modo claro y oscuro**: la isla tiene dos variantes de la misma piel (misma forma, radios, canto y
+  disposición). En claro: vidrio blanco o perla, textos oscuros, sombra suave y colores de aviso más
+  profundos para que se lean. Cambia al instante con el modo, también si se cambia desde la Configuración
+  de Windows (Azura lo adopta: con modo fijo lo guarda; en automático vale hasta el siguiente cambio de horario).
+
+### Widgets: tamaños, clima y colocación
+
+| Tamaño | Medida (DIP) | Widgets que lo admiten |
+|---|---|---|
+| Pequeño | 158 × 158 | todos salvo Información |
+| Mediano | 330 × 158 | todos |
+| Grande | 330 × 330 | todos salvo Reloj digital y Batería |
+
+- Una sola rejilla para todos: módulo 158, separación 14, margen interior 16, tipografía proporcional al tamaño.
+  Al ser medidas independientes de los píxeles, Windows los escala igual en cualquier resolución y escala (100–200 %).
+- Cambiar tamaño: clic derecho (Pequeño / Mediano / Grande / **Tamaño original**), Ctrl + rueda, o arrastrar la
+  esquina (al soltar toma el tamaño admitido más cercano). En la mitad derecha de la pantalla crece hacia la izquierda.
+- **Alinear a la cuadrícula** (opción, activada por defecto): al soltar se alinea con los bordes de la pantalla y con
+  los demás widgets (a menos de 24 DIP), o a una cuadrícula de 8.
+- Nunca quedan debajo de la barra superior ni del dock: si cambia el área de trabajo o la resolución, vuelven a entrar.
+- Tamaño, posición y opciones se guardan en la configuración y se mantienen al reiniciar.
+- **Clima** (datos reales de Open-Meteo): temperatura, sensación térmica, estado, humedad, viento, probabilidad de
+  lluvia, próximas horas y próximos días (según el tamaño), con íconos dinámicos de día y de noche.
+  - Ubicación: la ciudad escrita en Widgets o, si está vacía, la **ubicación de Windows** (con su permiso; coordenadas
+    redondeadas a ~1 km). Nombre del lugar automático: BigDataCloud (consulta gratuita sin clave desde el equipo).
+  - Se actualiza cada 30 min; si falla reintenta a los 2, 5 y 15 min, y al volver la conexión.
+  - Estados: «Cargando», «Falta la ubicación», «Sin conexión», «Clima no disponible» (con botón Reintentar o
+    Configurar). Nunca se muestran datos inventados: la última lectura se guarda en caché y se muestra **con su hora**;
+    pasadas 3 h aparece en naranja como antigua y pasadas 12 h deja de mostrarse.
+  - Condiciones: Open-Meteo es gratuito para uso **no comercial** (menos de 10 000 consultas al día) y sus datos son
+    CC BY 4.0, por eso el widget grande y la ayuda citan «Open-Meteo». Para distribuir Azura de forma comercial
+    habría que contratar su plan de pago o cambiar de proveedor.
+
+### Cumbre: interfaz al estilo Mac
+
+Con Cumbre aplicado, las piezas de Azura toman la disposición de Mac (sin recursos ni nombres de Apple):
+
+- **Barra de menú** (26 px, transparente): emblema propio, nombre de la app activa en negrita y **sus menús**.
+  Si la app tiene menú clásico de Windows (Bloc de notas, Paint, programas Win32) se muestran sus menús reales;
+  si no, menús comunes (Archivo, Edición, Visualización, Ir, Ventana, Ayuda) que envían los atajos estándar.
+  Con un menú abierto, pasar el cursor sobre otro título lo abre. A la derecha: uso de IA, bandeja, batería, red,
+  volumen, búsqueda, Centro de control y fecha y hora.
+- **Dock** de vidrio líquido: muy redondeado, poco tinte, canto de luz, puntos pequeños bajo las apps abiertas,
+  ícono «Apps» para el Inicio y separador antes de la papelera. El reloj y la bandeja pasan a la barra de menú
+  (vuelven al dock si apagas la barra superior).
+- **Centro de control**: módulos redondeados con interruptores circulares (Wi-Fi, Bluetooth, modo avión, modo
+  oscuro, proyectar), controles gruesos de pantalla y sonido, lo que suena ahora y accesos pequeños.
+- **Centro de notificaciones**: columna en el borde derecho que entra deslizándose; tarjetas de vidrio
+  **agrupadas por app** (clic en la pila para desplegarla, «Mostrar menos» y borrar el grupo) y el calendario.
+- **Menús contextuales** de Azura: esquinas redondeadas, sombra, atajos a la derecha, resalte del color de énfasis.
+
+## Qué modifica Azura y cómo se revierte
+
+| Elemento | Qué cambia | Dónde | Cómo vuelve |
+|---|---|---|---|
+| Modo, transparencia, color de énfasis | Ajustes de personalización del usuario | HKCU\…\Themes\Personalize, DWM, Accent | Copia en `%APPDATA%\AzuraShell\windows_original.json` |
+| Fondo de pantalla | Imagen o video del tema | Control Panel\Desktop | Misma copia |
+| Cursores | Esquema "Azura …" | HKCU\Control Panel\Cursors | Misma copia |
+| Barra de tareas | Se oculta mientras está el dock | Estado de la barra (no se borra nada) | Al cerrar Azura; un proceso guardián la devuelve si Azura se cierra mal |
+| Íconos de carpetas | Íconos del tema para carpetas del usuario | desktop.ini propios + registro del usuario | `iconos-respaldo.json`; "Quitar el tema" |
+| Sonidos | Esquema "Azura Cumbre" o "Azura Azura" | HKCU\AppEvents | `sonidos_original.json` |
+| Pantalla de bloqueo | Fondo del tema (API oficial LockScreen) | Imagen de bloqueo del usuario | `bloqueo_original.json` + copia de la imagen |
+| Explorador | Carpeta inicial y "Galería" (opcional) | HKCU\…\Explorer\Advanced (LaunchTo), HKCU\Software\Classes\CLSID | Guardado en la configuración; "Como Windows" |
+| Widgets, dock, barra superior, Inicio, isla, vista rápida | Ventanas propias de Azura | — | Desaparecen al apagarlos o cerrar Azura |
+
+### Restaurar Windows por completo
+
+1. Panel → **General** → **"Quitar el tema y dejar Windows como estaba"**.
+   Devuelve colores, fondo, cursores, barra de tareas, íconos, sonidos, pantalla de bloqueo y ajustes del Explorador.
+2. Para volver al tema: **"Volver a aplicar el tema"** (misma página) o elegir un tema en Apariencia.
+
+### Si algo queda mal (emergencia)
+
+- Ejecutar `AzuraShell.exe --restaurar`: quita transparencias de ventanas y devuelve la barra de tareas.
+- Punto de restauración del sistema creado antes de empezar: **"Antes de la transformacion estilo macOS (Azura)"**
+  (Panel de control → Recuperación → Abrir Restaurar sistema).
+- Copias de la configuración original de Windows: carpeta `temas\Respaldos\2026-12-23_antes_macos\`
+  (sonidos, cursores, temas, pantalla de bloqueo y fondos en archivos .reg; doble clic para reimportar).
+
+## Seguridad
+
+- No se desactiva Windows Defender, Windows Update, UAC ni ningún mecanismo de seguridad.
+- No se reemplazan ni parchean archivos ni DLL del sistema (no se usan SecureUxTheme, UltraUXThemePatcher, Rectify11, etc.).
+- Los cambios son del usuario (HKCU). La única acción con permiso de administrador es opcional:
+  íconos para todas las carpetas del sistema, y se pide confirmación de UAC.
+- La pantalla de bloqueo solo cambia su imagen; la autenticación no se toca.
+
+## Recursos y licencias
+
+- Tipografía **Inter** (Rasmus Andersson, licencia SIL Open Font License 1.1) incluida dentro de Azura; no se instala en Windows.
+- Fondos, cursores, íconos y sonidos: **originales de Azura**, generados por código. No se usan recursos de Apple ni de Microsoft.
+- Clima: Open-Meteo (gratuito, sin cuenta). Solo se envía el nombre de la ciudad escrita.
+
+## Limitaciones conocidas (y la alternativa usada)
+
+| Pedido | Limitación | Alternativa en Azura |
+|---|---|---|
+| Fuente SF Pro en todo Windows | Licencia de Apple; cambiar la fuente del sistema rompe programas | Inter dentro de las superficies de Azura |
+| Rediseñar el Explorador como el Finder | Exige reemplazar archivos protegidos | Vista rápida con Espacio, íconos del tema, marco y vidrio, opciones del panel lateral |
+| Reloj/tipografía de la pantalla de bloqueo | Componentes de inicio de sesión protegidos | Imagen de bloqueo del tema |
+| Sonido de inicio de Windows | No es personalizable | Sonido de desbloqueo del tema |
+| Widgets dentro del escritorio | Win + D también los oculta | Ventanas en la capa más baja; vuelven al restaurar |
+| Clima sin ciudad escrita | Requiere que «Permitir que las apps de escritorio accedan a la ubicación» esté activado en Windows | Si no lo está, el widget lo indica y se puede escribir la ciudad |
+| Isla: vidrio | El desenfoque de la capa de composición oculta lo que WPF dibuja en su misma ventana | Dos ventanas: el vidrio debajo y el contenido encima (la isla es «hija» del vidrio y siempre queda encima). Durante uno o dos fotogramas al encogerse puede verse una franja tenue dentro del borde |
+| Dock de Cumbre: desenfoque | Usa la capa de composición de Windows (pincel «host backdrop») recortada con esquinas suavizadas; si ese mecanismo no está disponible vuelve al desenfoque anterior | El anterior ignoraba el recorte y oscurecía sus bordes (sombra tenue) |
+| Vista rápida en el escritorio | La selección del escritorio no es accesible de forma estable | Funciona en las ventanas del Explorador |
+| Menú global de apps (barra superior) | Las apps modernas (UWP, Electron, navegadores) no exponen su menú | Menús reales de las apps Win32 con menú clásico; en las demás, menús comunes con atajos estándar |
+| Botones semáforo a la izquierda | Moverlos exige redibujar la barra de título de cada app | Los botones de Azura ocupan el lugar de los de Windows (derecha); las apps que dibujan su barra (Explorador, navegadores, VS Code) mantienen los suyos salvo con «Parchear apps» (experimental) |
+| Vidrio líquido real (refracción) en paneles | Windows solo ofrece desenfoque acrílico; los paneles con sombra y animación no pueden usarlo | Dock y barra con desenfoque del sistema; Centro de control, notificaciones y menús con vidrio casi opaco, canto de luz y sombra |
+| Isla: progreso de copias de archivos y total de las descargas | El Explorador y los navegadores no lo publican | Descargas con tamaño y velocidad; las copias no se muestran |
+| Isla: tiempo y saltar en la música | Solo si la app publica su línea de tiempo y permite cambiar la posición (Spotify y el Reproductor multimedia sí; muchos sitios web no) | Sin línea de tiempo no hay barra; sin permiso para saltar la barra se ve pero no se arrastra |
+| Isla: abrir la app desde la carátula | Windows da el id de la app, no su ventana | Se trae al frente la ventana de esa app; si es de la Tienda y está cerrada, se abre |
+| Isla: porcentaje de las descargas | Los navegadores no publican el tamaño total | Tamaño descargado y velocidad, aviso al terminar |
+| Isla: Wi-Fi «sin Internet» | Depende de la prueba de conectividad de Windows (puede tardar unos segundos) | Se avisa cuando Windows confirma el cambio |
+| Isla: notificaciones al instante | Windows solo avisa al momento a apps empaquetadas | Lectura cada 5 s; el aviso de Windows también aparece (se puede silenciar en Configuración › Notificaciones) |
+| Centro de control y notificaciones de Windows | No se pueden reemplazar | Paneles propios de Azura con los controles reales (radios, brillo, volumen, notificaciones); los de Windows siguen a un clic |
+
+## Rendimiento
+
+- Un solo proceso (más un guardián mínimo cuando el dock o los botones de ventana están activos).
+- Widgets: una actualización por segundo para todos; CPU/RAM con llamadas directas al sistema (sin WMI).
+- Animaciones de ventanas: dibujadas en un hilo aparte, máximo cuatro a la vez.
+- Isla: volumen, energía, red y dispositivos por avisos del sistema; la barra de la música avanza solo con la isla
+  desplegada y sonando; el brillo de carga es un destello cada 4,5 s a 30 fps (≈0,1 % de CPU) y el ecualizador va a 30 fps.
+
+## Identidad visual
+
+El símbolo es una «A» formada por dos facetas, azur y violeta (dos estilos que se combinan), que se unen en un vértice;
+en su hueco hay una pequeña ventana: la superficie de Windows que se personaliza. Va sobre un azulejo azul noche con un
+canto de luz fino, así que funciona igual sobre fondos claros y oscuros. El .ico trae 10 tamaños (16 a 256 px); de 16 a
+32 px usa una versión con trazos más gruesos para que se reconozca. Se usa en el ejecutable, la ventana y la bandeja,
+el encabezado de Ajustes y, en el diseño Azura, el emblema de la barra superior y el botón de apps del dock. Los
+recursos en alta calidad (PNG hasta 1024 px, símbolo para fondo claro y oscuro, .ico) están en la carpeta Azura\Marca.
+
+## Cursores
+
+Colección propia de 17 estados por conjunto (normal, texto, ocupado, segundo plano, precisión, escritura a mano,
+no disponible, redimensionar horizontal, vertical y en diagonal, mover, enlace, alternativo, ayuda, ubicación y
+persona), dibujada con geometría vectorial y suavizada de forma nativa en 32, 48, 64, 96 y 128 px, así que se ve
+nítida al 100 %, 150 %, 200 % y 300 % de escala. Lenguaje común: flecha con cola escalonada, mano con los dedos
+separados, I con remates curvos, pluma estilográfica, luz desde arriba a la izquierda (canto claro dentro del borde),
+contorno uniforme con un hilo exterior fino para leerse sobre fondos claros y oscuros, y sombra corta sin halo. La
+espera es un aro con un arco de luz que gira y se alarga y acorta (14 fotogramas, una vuelta en 0,93 s).
+
+| Conjunto | Tema | Material |
+|---|---|---|
+| Cumbre | Cumbre | Flecha negra con borde blanco, mano blanca de contorno negro, acento azul |
+| Oscuro / Claro | Azura (según el modo) | Azul noche con borde blanco / porcelana con borde azul noche; acentos azur → violeta del logo |
+| Aurora | Neo Fluent | Grafito azul noche, contorno blanco fino y filete interior azul → violeta |
+| Cristal | Isla | Vidrio esmerilado blanco translúcido, contorno grafito, acento lavanda |
+| Neón, Grafito, Coral | A elección | Cian luminoso con resplandor / carbón mate con ámbar / coral → durazno con ciruela |
+
+Los archivos se generan con `Azura\_build\cursors.py` (formas en `cursor_premium.py`). Los anteriores están en
+`Respaldos\cursores_anteriores`.
+
+## Minimizar, restaurar y maximizar
+
+- **Minimizar**: la ventana real (no una silueta) viaja a su propio ícono del dock. Es una miniatura viva de DWM: el
+  compositor de Windows escala en la GPU la superficie original de la ventana (sin capturas ni pérdida de resolución),
+  en el mismo fotograma de pantalla. En Cumbre, efecto genio: la ventana se estrecha antes de bajar y su borde
+  inferior se adelanta hacia el ícono; en Azura, Neo Fluent e Isla, se encoge hacia el ícono con la decoración del tema
+  encima (aro, luz o píldora). Duración: 280–320 ms, como un sistema moderno.
+- **Restaurar desde el dock**: la ventana sale de su ícono y, en el último fotograma, Windows la restaura justo debajo,
+  en el mismo sitio y tamaño (también si estaba maximizada).
+- **Una sola animación**: cuando la orden la da Azura (dock, botones de ventana, menús), la animación empieza antes y
+  la orden a Windows se da en el fotograma justo, con la animación nativa de Windows suspendida solo durante esa orden
+  (sin guardarse en el perfil). Cuando la da la app o el teclado: al minimizar se anima solo si Windows no lo hace (sin
+  barra de tareas, la ventana desaparecería sin más); al restaurar y al maximizar se deja la animación nativa, que es la
+  que va sincronizada con la ventana.
+- **Ritmo**: un fotograma por cada composición de DWM (sin temporizadores), tiempo medido en cada fotograma y curvas
+  de Bézier (minimizar: arranca en el primer fotograma y frena al entrar en el ícono; restaurar: desaceleración tipo
+  Windows 11). Medido en pantalla de 144 Hz: 107–146 fps (Cumbre, Azura, Neo Fluent, Isla); restaurando a pantalla
+  completa con decoración, 78–88 fps.
+- **Limitación del genio**: un genio curvo de verdad exige deformar la imagen de la ventana, y Windows solo deja
+  componer otra ventana como un rectángulo escalado. Partirla en franjas para curvarla dejaba el texto escalonado y
+  pixelado, por eso se usa un genio sin curva, con el contenido nítido.
+- **Limitación**: si es la propia app la que minimiza, Windows oculta la ventana antes de avisar, y en ese instante
+  DWM tarda en responder; la copia viva aparece unos 2–3 fotogramas después.
+
+## Notificaciones: una sola vez, con el diseño del tema
+
+- Con un tema activo y la isla a cargo de las notificaciones, cada notificación se ve **solo en la isla**. Windows
+  deja de mostrar su banner (es el mismo ajuste «Mostrar banners de notificación» de cada app en Configuración →
+  Sistema → Notificaciones) y la notificación sigue llegando al centro de notificaciones (Win+N), con sus botones.
+- Sin tema, sin isla, con las notificaciones de la isla apagadas o sin permiso de acceso a notificaciones, Windows
+  muestra sus banners como siempre.
+- Se guarda cómo estaba cada app (`%APPDATA%\AzuraShell\banners_originales.json`) y se devuelve tal cual al quitar el
+  tema, apagar la isla, salir de Azura, con `AzuraShell.exe --restaurar` o al arrancar si quedó a medias.
+- Siguen siendo de Windows (no se copian a la isla): seguridad (Defender), Windows Update, llamadas y alarmas,
+  porque sus botones (contestar, posponer, revisar) solo existen allí; y las apps a las que el usuario ya les quitó el
+  banner.
+- La isla las recibe en menos de un segundo: comprueba cada segundo solo la fecha del archivo de notificaciones de
+  Windows y las lee cuando cambia.
+- Limitación: la primera notificación de una app que nunca había notificado la muestra Windows (todavía no existían sus
+  ajustes); desde la segunda, la isla. Esa primera no se copia a la isla, para que no se vea dos veces.
+
+## Inicio con Windows
+
+- «Iniciar con Windows» crea una tarea programada de inicio de sesión del propio usuario («Azura Shell - inicio de
+  sesión», sin administrador, prioridad normal). Antes se usaba la clave Run, que Windows lanza tarde: medido, 40 s
+  después de iniciar sesión. Al desactivar la opción se borra la tarea. Si la tarea no se pudiera crear, se usa Run.
+- Arranque por fases: primero el tema (modo, cursores, fondo, énfasis; solo se reescribe lo que cambió), después lo
+  principal (dock, barra superior, isla) en cuanto existe la barra del Explorador, y luego lo secundario de a una
+  pieza (efectos de ventana, botones, bandeja, widgets…). Medido: lo principal listo en ~1,7 s y todo en ~3,6 s (antes
+  ~4,5–5 s, más la espera de Windows).
+- El .exe ya no va comprimido: comprimido, en cada arranque descomprimía en memoria todos sus recursos (+0,4 s y
+  +250 MB). Ocupa más en disco (284 MB) a cambio.
+- Una sola instancia: un segundo arranque automático se cierra sin abrir nada.
+- `%APPDATA%\AzuraShell\arranque.log` guarda los tiempos del último arranque.
+
+## Widget «Reloj ambiental»
+
+Reloj de gran formato que flota directamente sobre el fondo de pantalla: sin tarjeta, borde ni fondo.
+
+- Composición centrada: la hora en cifras altas y esbeltas (Inter Display ExtraLight), con AM/PM pequeño junto a los minutos; debajo, el día de la semana en mayúsculas espaciadas y, al final, la fecha completa.
+- Se adapta al fondo: Azura mide la zona del fondo que queda detrás (luminosidad, complejidad y color dominante) y elige tono claro u oscuro, siempre teñido del color del fondo. También ajusta la opacidad y la fuerza de la sombra. Vuelve a medir al moverlo, al cambiar su tamaño o al cambiar el fondo (también en presentación).
+- Profundidad ambiental: luz difusa del color del fondo, una sombra suave del mismo tono (nunca negra) y cifras con una transparencia sutil. Sin bisel ni relieve.
+- En fotos muy complejas el trazo sube un paso de grosor y la sombra cercana se vuelve más densa, para que se siga leyendo.
+- Clic derecho:
+  - tamaño pequeño, mediano o grande, o «Personalizado» (50–250 %; también Ctrl + rueda del ratón, o arrastrando la esquina);
+  - «Transparencia» (30–100 %);
+  - formato de 12 horas;
+  - mostrar u ocultar el día y la fecha.
+- Se arrastra desde cualquier punto de las cifras.
+- En cualquier tamaño conserva sus proporciones. En tamaños pequeños el trazo engrosa y la fecha se acorta.
+- Solo se redibuja al cambiar el minuto (sin animaciones).
+
+Limitación: la medición usa la imagen del fondo de pantalla de Windows. Con un fondo de vídeo se adapta al último fondo estático, no a cada fotograma.
+

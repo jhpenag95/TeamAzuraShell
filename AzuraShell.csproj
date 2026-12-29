@@ -1,0 +1,64 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <SupportedOSPlatformVersion>10.0.19041.0</SupportedOSPlatformVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>AzuraShell</AssemblyName>
+    <RootNamespace>AzuraShell</RootNamespace>
+    <ApplicationIcon>Assets\azura.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>0.1.0</Version>
+    <Product>Azura Shell</Product>
+    <Description>Personalización de la apariencia de Windows 11</Description>
+    <!-- menor consumo de memoria: GC de estación de trabajo, sin concurrencia en segundo plano -->
+    <ServerGarbageCollector>false</ServerGarbageCollector>
+    <ConcurrentGarbageCollection>false</ConcurrentGarbageCollection>
+    <TieredPGO>true</TieredPGO>
+    <SatelliteResourceLanguages>es</SatelliteResourceLanguages>
+  </PropertyGroup>
+
+  <!-- Publicación: un solo .exe que no requiere instalar .NET -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Release'">
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <!-- sin comprimir: comprimido, cada arranque descomprimía en memoria todo el .exe (recursos incluidos):
+         +0,4 s y +250 MB de memoria al iniciar. Precompilado (ReadyToRun): menos compilación al arrancar. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
+    <PublishReadyToRun>true</PublishReadyToRun>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <DebugType>none</DebugType>
+  </PropertyGroup>
+
+  <!-- WinForms se usa solo para el ícono de la bandeja: evitar choques de nombres con WPF -->
+  <ItemGroup>
+    <Using Remove="System.Windows.Forms" />
+    <Using Remove="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\azura.png" />
+    <Resource Include="Assets\azura-small.png" />
+    <Resource Include="Assets\azura.ico" />
+    <EmbeddedResource Include="..\Azura\Wallpapers\*.jpg" LogicalName="wall/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Videos\*.mp4" LogicalName="vid/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Cursores\Azura Oscuro\*.cur;..\Azura\Cursores\Azura Oscuro\*.ani" LogicalName="cur/Oscuro/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Cursores\Azura Claro\*.cur;..\Azura\Cursores\Azura Claro\*.ani" LogicalName="cur/Claro/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Cursores\Azura Neon\*.cur;..\Azura\Cursores\Azura Neon\*.ani" LogicalName="cur/Neon/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Cursores\Azura Aurora\*.cur;..\Azura\Cursores\Azura Aurora\*.ani" LogicalName="cur/Aurora/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Cursores\Azura Cristal\*.cur;..\Azura\Cursores\Azura Cristal\*.ani" LogicalName="cur/Cristal/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Cursores\Azura Grafito\*.cur;..\Azura\Cursores\Azura Grafito\*.ani" LogicalName="cur/Grafito/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Cursores\Azura Coral\*.cur;..\Azura\Cursores\Azura Coral\*.ani" LogicalName="cur/Coral/%(Filename)%(Extension)" />
+    <Resource Include="Assets\Cursores\*.png" />
+    <Resource Include="Assets\Fonts\*.ttf" />
+    <EmbeddedResource Include="..\Azura\Sonidos\Cumbre\*.wav" LogicalName="snd/Cumbre/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Sonidos\Azura\*.wav" LogicalName="snd/Azura/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Azura\Cursores\Azura Cumbre\*.cur;..\Azura\Cursores\Azura Cumbre\*.ani" LogicalName="cur/Cumbre/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

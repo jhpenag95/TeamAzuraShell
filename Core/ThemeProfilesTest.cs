@@ -1,0 +1,91 @@
+#if DEBUG
+using System.Text;
+using System.Text.Json;
+
+namespace AzuraShell.Core;
+
+/// <summary>Pruebas de la lógica de perfiles (solo en Debug, sobre un Settings en memoria).</summary>
+internal static class ThemeProfilesTest
+{
+    public static string Run()
+    {
+        var sb = new StringBuilder();
+        int fails = 0;
+        void Check(string name, bool ok) { sb.AppendLine((ok ? "PASS " : "FAIL ") + name); if (!ok) fails++; }
+
+        var s = new Settings { ThemeActive = false };
+        ThemeProfiles.Package(s, UiDesign.Cumbre); s.ThemeActive = true;
+        var cumbre = ThemeProfiles.Get(UiDesign.Cumbre);
+        Check("Cumbre: todas sus piezas encendidas", cumbre.Parts.All(p => ThemeProfiles.Info(p).Get(s)));
+        Check("Cumbre: 4 widgets por defecto", s.Widgets.Count == 4);
+        Check("Cumbre: cursores Cumbre", s.Cursors == CursorScheme.Cumbre);
+        Check("Cumbre: botones semáforo", s.CaptionButtons == CaptionStyle.Semaforo);
+        Check("Cumbre: marco neutro (no lo trae)", s.TitleAccentStyle == TitleAccent.Neutro);
+        Check("Cumbre: color propio", s.Accent == Design.CumbreAccent);
+        Check("Cumbre: fondo Cumbre", s.WallpaperDark!.EndsWith("Azura-Cumbre-Oscuro.jpg"));
+
+        // el usuario apaga el dock, elige otros cursores y otro color
+        s.DockEnabled = false; s.Cursors = CursorScheme.Neon; s.Accent = "#FF0000";
+        ThemeProfiles.Remember(s);
+        ThemeProfiles.Package(s, UiDesign.Azura);
+        Check("Azura: dock encendido (preferencia de Cumbre no se mezcla)", s.DockEnabled);
+        Check("Azura: widgets apagados por defecto", !s.WidgetsEnabled);
+        Check("Azura: marco con barra tintada", s.TitleAccentStyle == TitleAccent.Tinte);
+        Check("Azura: cursores según el modo", s.Cursors == CursorScheme.SegunModo);
+        Check("Azura: color propio", s.Accent == Design.AzuraAccent);
+
+        // Azura: apagar el marco y los botones
+        s.TitleAccentStyle = TitleAccent.Neutro; s.CaptionButtons = CaptionStyle.Nativos;
+        ThemeProfiles.Remember(s);
+        ThemeProfiles.Package(s, UiDesign.Cumbre);
+        Check("vuelta a Cumbre: dock sigue apagado", !s.DockEnabled);
+        Check("vuelta a Cumbre: cursores Neón recordados", s.Cursors == CursorScheme.Neon);
+        Check("vuelta a Cumbre: color recordado", s.Accent == "#FF0000");
+        Check("vuelta a Cumbre: botones semáforo", s.CaptionButtons == CaptionStyle.Semaforo);
+        Check("vuelta a Cumbre: el resto encendido", s.WidgetsEnabled && s.TopBarEnabled && s.ThemeSounds && s.QuickLook);
+
+        ThemeProfiles.Remember(s);
+        ThemeProfiles.Package(s, UiDesign.Azura);
+        Check("vuelta a Azura: marco apagado recordado", s.TitleAccentStyle == TitleAccent.Neutro);
+        Check("vuelta a Azura: botones nativos recordados", s.CaptionButtons == CaptionStyle.Nativos);
+        ThemeProfiles.Remember(s);
+
+        // guardar y cargar (diccionario con claves enum)
+        var json = JsonSerializer.Serialize(s);
+        var back = JsonSerializer.Deserialize<Settings>(json)!;
+        Check("JSON: preferencias por tema se guardan", back.ThemePrefs.TryGetValue(UiDesign.Cumbre, out var pc) && pc.Parts.TryGetValue(ThemePart.Dock, out var d) && !d && pc.Cursors == CursorScheme.Neon);
+
+        // restablecer Cumbre
+        ThemeProfiles.Reset(s, UiDesign.Cumbre);
+        ThemeProfiles.Package(s, UiDesign.Cumbre);
+        Check("Restablecer Cumbre: dock encendido", s.DockEnabled);
+        Check("Restablecer Cumbre: cursores Cumbre", s.Cursors == CursorScheme.Cumbre);
+        Check("Restablecer Cumbre: color de fábrica", s.Accent == Design.CumbreAccent);
+        Check("Restablecer Cumbre: Azura conserva lo suyo", ThemeProfiles.Peek(s, UiDesign.Azura) is { } pa && pa.Parts.ContainsKey(ThemePart.Marco));
+
+        // sin cambios: no queda preferencia guardada
+        var s2 = new Settings { ThemeActive = false };
+        ThemeProfiles.Package(s2, UiDesign.Hud); s2.ThemeActive = true;
+        ThemeProfiles.Remember(s2);
+        Check("HUD sin cambios: sin preferencias", ThemeProfiles.Peek(s2, UiDesign.Hud) == null);
+        Check("Neo Fluent: marco incluido, sin tipografía propia", !ThemeProfiles.Get(UiDesign.Hud).Has(ThemePart.Tipografia) && s2.TitleAccentStyle == TitleAccent.Borde);
+        Check("Isla dinámica: global en todos los temas", ThemeProfiles.All.All(p => p.Has(ThemePart.Isla)) && ThemeProfiles.Info(ThemePart.Isla).Global);
+        var s3 = new Settings { ThemeActive = false, IslandEnabled = false };
+        ThemeProfiles.Package(s3, UiDesign.Cumbre); s3.ThemeActive = true; ThemeProfiles.Remember(s3);
+        ThemeProfiles.Package(s3, UiDesign.Hud);
+        Check("Isla dinámica: apagada sigue apagada al cambiar de tema", !s3.IslandEnabled && ThemeProfiles.Peek(s3, UiDesign.Cumbre) == null);
+
+        // un fondo propio se recuerda por tema
+        s2.WallpaperDark = @"C:\x\mio.jpg";
+        ThemeProfiles.Remember(s2);
+        ThemeProfiles.Package(s2, UiDesign.Isla);
+        Check("Isla: fondo del tema", s2.WallpaperDark!.EndsWith("Azura-Neon-Oscuro.jpg"));
+        ThemeProfiles.Remember(s2);
+        ThemeProfiles.Package(s2, UiDesign.Hud);
+        Check("vuelta a HUD: fondo propio recordado", s2.WallpaperDark == @"C:\x\mio.jpg");
+
+        sb.AppendLine(fails == 0 ? "TODO OK" : $"{fails} FALLOS");
+        return sb.ToString();
+    }
+}
+#endif
