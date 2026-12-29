@@ -235,6 +235,9 @@ internal sealed class WindowEffects : IDisposable
         // 4) opacidad (ventana activa / inactiva, o la regla de la app)
         int pct = rule != null ? rule.Opacity : (active ? _s.ActiveOpacity : _s.InactiveOpacity);
         if (rule != null && !active) pct = Math.Min(pct, _s.InactiveOpacity);
+        // maximizada: queda sólida aunque no tenga el foco; si no, a través de ella se verían el escritorio y los
+        // widgets (sobre un fondo oscuro parecen estar encima)
+        if (!active && rule == null && Native.IsZoomed(h)) pct = 100;
         byte alpha = (byte)Math.Clamp(pct * 255 / 100, 40, 255);
         SetAlpha(h, t, alpha);
 

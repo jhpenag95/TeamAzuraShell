@@ -536,6 +536,7 @@ public partial class App : System.Windows.Application
     void RebuildTopBars()
     {
         _displayDebounce.Stop();
+        try { Dock?.OnDisplayChanged(); } catch (Exception ex) { Log(ex); }
         if (!Settings.TopBarEnabled) return;
         if (_topBars.Count == UI.TopBar.Monitors().Count) { ForEachTopBar(b => b.ApplyGlass()); return; } // misma cantidad: solo recolocar
         StopTopBar();

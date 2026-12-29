@@ -34,6 +34,16 @@ internal sealed class DockController : IDisposable
     readonly Native.WinEventProc _showProc;
     public bool Running => _glass != null;
 
+    /// <summary>Cambió la resolución, la escala o los monitores: el dock se vuelve a colocar abajo y centrado.</summary>
+    public void OnDisplayChanged()
+    {
+        if (_icons == null) return;
+        _icons.ApplySettings();
+        _icons.UpdateLayout();
+        _icons.Rebuild(); // ajusta el ancho y la posición
+        _icons.ReplacePill(); // la píldora de vidrio, con la escala nueva
+    }
+
     /// <summary>Centro del ícono del dock que agrupa esa ventana, en píxeles de pantalla (null si no está en el dock).</summary>
     internal System.Drawing.PointF? IconCenter(IntPtr hwnd) => _icons?.IconCenter(hwnd);
     /// <summary>Borde superior visible del dock en DIP (null si no hay dock), para que el Inicio no quede debajo.</summary>
@@ -207,7 +217,7 @@ internal sealed class DockController : IDisposable
 
     // ---------------------------------------------------------------- geometría compartida
     public Native.RECT Monitor => Native.PrimaryMonitor();
-    public double Dpi => Native.GetDpiForSystem() / 96.0;
+    public double Dpi => Native.PrimaryScale();
     public int IconSize => Math.Clamp(S.DockIconSize, 28, 80);
     public int Pad => 9;
     /// <summary>
@@ -1103,6 +1113,9 @@ internal sealed class DockIcons : Window
         Canvas.SetLeft(_label, p.X - _label.DesiredSize.Width / 2);
         Canvas.SetTop(_label, Height - _c.BottomMargin - _c.PillHeight - _c.IconSize * (mag - 1) - _label.DesiredSize.Height - 6);
     }
+
+    /// <summary>Vuelve a colocar la píldora de vidrio aunque su ancho no haya cambiado (cambió la escala o la pantalla).</summary>
+    public void ReplacePill() { _lastPill = 0; ReportPill(); }
 
     void ReportPill()
     {

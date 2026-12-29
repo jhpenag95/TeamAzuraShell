@@ -119,6 +119,18 @@ internal static class Native
 
     [DllImport("user32.dll")] public static extern uint GetDpiForSystem();
 
+    [DllImport("shcore.dll")] static extern int GetDpiForMonitor(IntPtr mon, int type, out uint x, out uint y);
+
+    /// <summary>
+    /// Escala actual del monitor principal (1 = 100 %). A diferencia de GetDpiForSystem, que Windows fija al iniciar
+    /// sesión, sigue los cambios de escala hechos después.
+    /// </summary>
+    public static double PrimaryScale()
+    {
+        var m = MonitorFromPoint(new System.Drawing.Point(0, 0), 1 /* PRIMARY */);
+        return GetDpiForMonitor(m, 0 /* efectivo */, out var x, out _) == 0 && x > 0 ? x / 96.0 : GetDpiForSystem() / 96.0;
+    }
+
     public static RECT PrimaryMonitor()
     {
         var mi = new MONITORINFO { cbSize = Marshal.SizeOf<MONITORINFO>() };
