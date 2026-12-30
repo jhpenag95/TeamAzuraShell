@@ -61,6 +61,12 @@ Filename: "{app}\{#AppExe}"; Parameters: "--bandeja"; Flags: nowait skipifnotsil
 [UninstallRun]
 Filename: "{app}\{#AppExe}"; Parameters: "--salir"; Flags: runhidden waituntilterminated; RunOnceId: "CerrarAzura"
 Filename: "{app}\{#AppExe}"; Parameters: "--desinstalar"; Flags: runhidden waituntilterminated; RunOnceId: "RestaurarWindows"
+; seguro extra: íconos de Windows aunque falte el respaldo de Azura
+Filename: "{app}\{#AppExe}"; Parameters: "--limpiar-iconos"; Flags: runhidden waituntilterminated; RunOnceId: "LimpiarIconos"
+
+[UninstallDelete]
+; todo lo que quede en la carpeta del programa (archivos que Azura creó o que estaban en uso)
+Type: filesandordirs; Name: "{app}"
 
 [Code]
 const
@@ -100,8 +106,18 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Local: String;
+  I: Integer;
 begin
   if CurUninstallStep <> usPostUninstall then Exit;
+  { Azura acaba de cerrarse: Windows puede tardar un momento en soltar el .exe. Se reintenta hasta ~15 s
+    para que la carpeta del programa no quede con archivos sueltos }
+  for I := 1 to 30 do
+  begin
+    if not DirExists(ExpandConstant('{app}')) then Break;
+    DelTree(ExpandConstant('{app}'), True, True, True);
+    if not FileExists(ExpandConstant('{app}\{#AppExe}')) then Break;
+    Sleep(500);
+  end;
   Local := ExpandConstant('{localappdata}\AzuraShell');
   { recursos que Azura extrae de su .exe (se regeneran al reinstalar) }
   DelTree2(Local + '\Wallpapers');

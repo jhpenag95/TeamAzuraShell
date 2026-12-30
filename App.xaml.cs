@@ -192,6 +192,17 @@ public partial class App : System.Windows.Application
             return;
         }
 
+        if (e.Args.Length >= 1 && e.Args[0] == "--limpiar-iconos")
+        {
+            // desinstalador (y reparación): devuelve los íconos de Windows aunque falte el respaldo
+            System.Windows.Media.RenderOptions.ProcessRenderMode = System.Windows.Interop.RenderMode.SoftwareOnly;
+            base.OnStartup(e);
+            int fixedCount = 0;
+            try { Core.ExplorerIcons.RemoveUser(); fixedCount = 1; } catch (Exception ex) { Log(ex); }
+            Shutdown(fixedCount > 0 ? 0 : 1);
+            return;
+        }
+
         if (e.Args.Length >= 2 && e.Args[0] == "--iconos-sistema")
         {
             // proceso con permisos de administrador: íconos de todas las carpetas y unidades
@@ -398,6 +409,7 @@ public partial class App : System.Windows.Application
 
         // copia de cómo está Windows antes de que Azura cambie nada (para "Restaurar Windows")
         if (Settings.FirstRun && !Core.OriginalState.Exists) try { Core.OriginalState.Take(); } catch (Exception ex) { Log(ex); }
+        bool firstRun = Settings.FirstRun;
         if (Settings.FirstRun)
         {
             Settings.FirstRun = false;
@@ -480,8 +492,16 @@ public partial class App : System.Windows.Application
             else Later(() => SyncWindowsThemeSoon(), "tema de Windows");
             Later(() =>
             {
-                // íconos del Explorador: incluye carpetas nuevas del escritorio desde la última vez
-                if (Settings.IconPackExplorer) { var st = Settings; Task.Run(() => { try { Core.ExplorerIcons.ApplyUser(st); } catch { } }); }
+                // los temas ya no cambian los íconos de carpetas ni del panel del Explorador: si una versión anterior
+                // los dejó puestos, se devuelven los de Windows (desde el respaldo exacto) una sola vez
+                if (Settings.IconPackExplorer)
+                {
+                    Settings.IconPackExplorer = false;
+                    Settings.Save();
+                    Task.Run(() => { try { Core.ExplorerIcons.RemoveUser(); } catch (Exception ex) { Log(ex); } });
+                }
+                else if (!Settings.IconPackSystem)
+                    Task.Run(() => { try { if (Core.ExplorerIcons.Purge() > 0) Core.ExplorerIcons.Refresh(); } catch (Exception ex) { Log(ex); } });
                 // sin isla a cargo de las notificaciones: si quedó algo de una sesión anterior, Windows recupera sus banners
                 if (!(Settings.ThemeActive && Settings.IslandEnabled && Settings.IslandNotifications)) Task.Run(Core.NativeBanners.Release);
                 // consola del tema (Neo Mecha): al actualizar Azura, el fragmento de Windows Terminal toma los colores nuevos
@@ -491,6 +511,10 @@ public partial class App : System.Windows.Application
                 // precarga la lista de apps para que el primer Inicio abra al instante
                 if (Settings.StartEnabled) _ = Task.Delay(3000).ContinueWith(_ => AppCatalog.LoadAsync());
             }, "tareas de fondo");
+            // primer inicio (recién instalado): la configuración de fábrica marca el tema como activo, pero sus piezas
+            // (dock, barra, íconos, cursores…) solo se encienden al aplicarlo; se aplica completo, como al elegirlo
+            if (firstRun && Settings.ThemeActive)
+                Later(() => _ = ApplyThemeFirstRun(), "tema completo (primer inicio)");
             Dispatcher.BeginInvoke(() => Core.Boot.Flush(bootArgs), DispatcherPriority.ApplicationIdle);
         });
         int pi = Array.IndexOf(e.Args, "--pagina");
@@ -570,6 +594,16 @@ public partial class App : System.Windows.Application
     /// cursores, fondo, transparencia y color sigan siendo los del tema guardado y corrige lo que Windows haya cambiado.
     /// Solo lee el registro: si todo está en su sitio no escribe nada ni avisa a ninguna ventana.
     /// </summary>
+    async Task ApplyThemeFirstRun()
+    {
+        try
+        {
+            var r = await ApplyThemeFresh(Settings.Design);
+            Core.Boot.Note($"primer inicio: tema {ThemeProfiles.Get(Settings.Design).Name} aplicado ({r.Count(x => x.Status == PartStatus.Listo)} piezas listas)");
+        }
+        catch (Exception ex) { Log(ex); }
+    }
+
     void StartBootGuard()
     {
         _guardUntil = DateTime.Now.AddSeconds(75);
@@ -648,6 +682,8 @@ public partial class App : System.Windows.Application
         try { AppCatalog.ResetIcons(); } catch { }
 
         bool iconsOk = true;
+        // siempre: aunque los ajustes digan que no había íconos (o falte el respaldo), no deben quedar íconos de Azura
+        await Task.Run(() => { try { Core.ExplorerIcons.RemoveUser(); } catch (Exception ex) { Log(ex); } });
         if (hadExplorerIcons)
             await Task.Run(() =>
             {

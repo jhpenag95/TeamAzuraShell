@@ -38,7 +38,7 @@ Todo se controla desde su panel (doble clic en el ícono de la bandeja o abriend
 2. Azura aplica todo el paquete pieza por pieza y muestra el **progreso y el resultado de cada componente**
    (✓ aplicado, ⚠ aviso con el motivo, ✕ error con el motivo).
 3. **Personalizar**: dentro del tema hay un interruptor por componente (efectos en ventanas, botones, marco,
-   animaciones, transparencias, tipografía, fondo, cursores, íconos de apps, íconos de carpetas, dock, barra superior,
+   animaciones, transparencias, tipografía, fondo, cursores, íconos de apps, dock, barra superior,
    isla, Inicio, widgets, Explorador estilo Finder, sonidos y pantalla de bloqueo). Apagar uno no toca los demás;
    «Ajustar» lleva a sus opciones finas.
 4. **Tus cambios se recuerdan por tema**: si en Cumbre apagas el dock o eliges otros cursores, otro fondo u otro
@@ -480,18 +480,37 @@ espera es un aro con un arco de luz que gira y se alarga y acorta (14 fotogramas
 Los archivos se generan con `Azura\_build\cursors.py` (formas en `cursor_premium.py`). Los anteriores están en
 `Respaldos\cursores_anteriores`.
 
-## Carpetas nuevas con el ícono del tema
+## Barra de tareas de Windows con el dock
 
-- Sin permisos de administrador, Windows no deja cambiar el ícono general de las carpetas; Azura lo cambia carpeta por
-  carpeta (con su `desktop.ini`). Antes solo lo hacía con las carpetas que ya estaban en el escritorio al aplicar el
-  tema, así que una carpeta creada después salía amarilla.
-- Ahora Azura escucha los avisos de Windows del escritorio (sin revisar nada periódicamente): cada carpeta que se crea
-  o se trae al escritorio recibe al instante el ícono del tema activo, y al renombrarla lo conserva. Al cambiar de tema
-  todas se actualizan, y al quitar los íconos vuelven a su estado original (queda guardado en `iconos-respaldo.json`).
-- Las carpetas a las que el usuario les puso un ícono propio no se tocan.
-- **Fuera del escritorio** (Documentos, Descargas, otras unidades…) las carpetas nuevas toman el ícono del tema solo con
-  la opción «Íconos de todas las carpetas y unidades» activada, que pide permiso de administrador una vez. Escribir un
-  `desktop.ini` en cada carpeta de todo el disco sería invasivo, por eso no se hace.
+- Con el dock, la barra de Windows queda en «ocultar automáticamente» y oculta. Windows 11 la volvía a mostrar al
+  llevar el cursor al borde inferior. Ahora, además, se le pone una región vacía: aunque Windows intente mostrarla no
+  se ve ni recibe clics (pasan a lo que hay debajo). Al apagar el dock, al cerrar Azura o si Azura se cierra de golpe
+  (el guardián), la barra recupera su forma y su estado originales.
+- Corregido un cierre inesperado: al minimizar una ventana con el dock oculto, Azura podía cerrarse (y el guardián
+  devolvía la barra de Windows).
+
+## Primer inicio
+
+- El tema de fábrica es **Cyan Nexus**. Recién instalado, Azura lo aplica completo, igual que al elegirlo en Temas: dock, barra
+  superior, íconos de apps, cursores, fondo y demás piezas. Antes quedaba a medias hasta volver a aplicarlo a mano:
+  los ajustes de fábrica marcan el tema como activo con sus piezas apagadas, y al aplicarlo esas piezas apagadas se
+  tomaban por preferencias del usuario. Ahora se aplica como un tema nuevo.
+
+## Íconos de carpetas y del Explorador: ya no los cambian los temas
+
+- Por decisión de diseño, ningún tema cambia los íconos de las carpetas, de Este equipo, de la Papelera ni del panel
+  lateral del Explorador: Windows conserva los suyos. Los íconos de Azura se quedan en el dock y el Inicio.
+- Si una versión anterior los dejó puestos, Azura devuelve los de Windows al arrancar, una sola vez, desde el respaldo
+  exacto (`iconos-respaldo.json`). Si se usó la opción con administrador («todas las carpetas y unidades»), en
+  Apariencia aparece un interruptor para quitarla (Windows pedirá permiso).
+- **Limpieza garantizada al desinstalar**: antes, el desinstalador solo devolvía los íconos que constaban en el
+  respaldo y solo si los ajustes decían que estaban puestos; si el respaldo faltaba, Windows quedaba con íconos en
+  blanco (Inicio, Galería, Escritorio…), porque apuntaban a archivos de Azura ya borrados. Ahora «Restaurar Windows»,
+  el desinstalador (`AzuraShell.exe --limpiar-iconos`) y cada arranque quitan del registro del usuario y de los
+  `desktop.ini` cualquier ícono que apunte a la carpeta de íconos de Azura: en las carpetas personales vuelve el
+  ícono original de Windows y en las demás se quita (con su `desktop.ini`, si solo tenía eso).
+- Si alguna vez ves íconos en blanco en el Explorador tras quitar Azura, ejecuta
+  `AzuraShell.exe --limpiar-iconos` y cierra y abre el Explorador.
 
 ## Espacio de la barra superior
 

@@ -142,6 +142,21 @@ internal static class ThemeProfilesTest
         var back3 = JsonSerializer.Deserialize<Settings>(jsonM)!;
         Check("JSON: Mecha se guarda y se lee", back3.Design == UiDesign.Mecha && back3.Cursors == CursorScheme.Mecha);
 
+        // primer inicio: ajustes de fábrica (tema activo con piezas apagadas) → aplicar como tema nuevo lo deja completo
+        var f = new Settings();
+        f.ThemeActive = false; // lo que hace App.ApplyThemeFresh
+        ThemeProfiles.Remember(f);
+        ThemeProfiles.Package(f, f.Design);
+        var fp = ThemeProfiles.Get(f.Design);
+        Check("Primer inicio: el tema de fábrica queda con todas sus piezas", fp.Parts.Where(p => fp.DefaultOn(p)).All(p => ThemeProfiles.Info(p).Get(f)));
+        Check("Primer inicio: dock y barra superior encendidos", f.DockEnabled && f.TopBarEnabled);
+        // y el error que había: con el tema «activo», Remember guardaba las piezas apagadas como preferencias
+        var g = new Settings();
+        ThemeProfiles.Remember(g);
+        ThemeProfiles.Package(g, g.Design);
+        Check("Primer inicio (sin la corrección): el dock quedaba apagado", !g.DockEnabled);
+        Check("Ningún tema cambia los íconos de carpetas", ThemeProfiles.All.All(p => !p.Has(ThemePart.IconosExplorador)));
+
         sb.AppendLine(fails == 0 ? "TODO OK" : $"{fails} FALLOS");
         return sb.ToString();
     }

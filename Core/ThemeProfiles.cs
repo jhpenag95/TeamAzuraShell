@@ -87,7 +87,8 @@ public static class ThemeProfiles
     static readonly ThemePart[] Common =
     {
         ThemePart.Ventanas, ThemePart.Botones, ThemePart.Animaciones, ThemePart.Transparencias, ThemePart.Fondo, ThemePart.Cursores,
-        ThemePart.IconosApps, ThemePart.IconosExplorador, ThemePart.Dock, ThemePart.BarraSuperior, ThemePart.Isla, ThemePart.Inicio,
+        // los íconos de carpetas y del panel del Explorador ya no los cambia ningún tema (decisión del usuario, 29-12-2026)
+        ThemePart.IconosApps, ThemePart.Dock, ThemePart.BarraSuperior, ThemePart.Isla, ThemePart.Inicio,
         ThemePart.Widgets, ThemePart.Explorador, ThemePart.Sonidos, ThemePart.Bloqueo,
     };
 

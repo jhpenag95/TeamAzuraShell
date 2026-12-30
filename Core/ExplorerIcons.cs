@@ -224,7 +224,104 @@ internal static class ExplorerIcons
     public static void RemoveUser()
     {
         StopWatchDesktop();
-        lock (_gate) RemoveUserLocked();
+        lock (_gate) { RemoveUserLocked(); Purge(); }
+        Refresh();
+    }
+
+    // íconos originales de Windows de las carpetas personales (los mismos que su DefaultIcon del equipo)
+    static readonly Dictionary<string, string> WindowsFolderIcon = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ["desktop"] = @"%SystemRoot%\system32\imageres.dll,-183",
+        ["documents"] = @"%SystemRoot%\system32\imageres.dll,-112",
+        ["downloads"] = @"%SystemRoot%\system32\imageres.dll,-184",
+        ["pictures"] = @"%SystemRoot%\system32\imageres.dll,-113",
+        ["music"] = @"%SystemRoot%\system32\imageres.dll,-108",
+        ["videos"] = @"%SystemRoot%\system32\imageres.dll,-189",
+    };
+
+    static bool PointsToAzura(string? v) =>
+        v != null && v.IndexOf(@"\AzuraShell\Iconos\", StringComparison.OrdinalIgnoreCase) >= 0;
+
+    /// <summary>
+    /// Limpieza que no depende del respaldo: quita del registro del usuario y de los desktop.ini todo ícono que apunte
+    /// a la carpeta de íconos de Azura. En las carpetas personales vuelve el ícono original de Windows; en las demás
+    /// se quita la línea (y el desktop.ini si queda vacío). Sirve aunque el respaldo se haya perdido o no coincida
+    /// (p. ej. al desinstalar), para que Windows nunca quede con íconos en blanco. Devuelve cuántos cambios hizo.
+    /// </summary>
+    public static int Purge()
+    {
+        int n = 0;
+        foreach (var (clsid, _) in ShellItems)
+        {
+            string cls = $@"Software\Classes\CLSID\{clsid}";
+            try
+            {
+                using (var di = Registry.CurrentUser.OpenSubKey(cls + @"\DefaultIcon", true))
+                {
+                    if (di == null) continue;
+                    foreach (var name in di.GetValueNames())
+                        if (PointsToAzura(di.GetValue(name, null, RegistryValueOptions.DoNotExpandEnvironmentNames) as string)) { di.DeleteValue(name, false); n++; }
+                }
+                DeleteKeyIfEmpty(cls + @"\DefaultIcon");
+                DeleteKeyIfEmpty(cls);
+            }
+            catch { }
+        }
+        var folders = new List<(string dir, string? icon)>();
+        foreach (var (id, icon) in KnownFolders)
+            if ((KnownFolderPath(id) ?? FallbackPath(icon)) is { } kd) folders.Add((kd, icon));
+        try
+        {
+            foreach (var d in Directory.GetDirectories(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory))) folders.Add((d, null));
+        }
+        catch { }
+        if (Load(UserBackup) is { } b) foreach (var d in b.DesktopIni.Keys) folders.Add((d, null));
+        foreach (var (dir, icon) in folders.DistinctBy(f => f.dir.ToLowerInvariant())) n += PurgeDesktopIni(dir, icon);
+        return n;
+    }
+
+    static int PurgeDesktopIni(string dir, string? knownIcon)
+    {
+        try
+        {
+            string ini = Path.Combine(dir, "desktop.ini");
+            if (!File.Exists(ini)) return 0;
+            string txt = File.ReadAllText(ini);
+            if (!PointsToAzura(txt)) return 0;
+            var lines = txt.Replace("\r\n", "\n").Split('\n').ToList();
+            string? original = knownIcon != null && WindowsFolderIcon.TryGetValue(knownIcon, out var o) ? o : null;
+            for (int i = lines.Count - 1; i >= 0; i--)
+            {
+                var l = lines[i].TrimStart();
+                if (!(l.StartsWith("IconResource=", StringComparison.OrdinalIgnoreCase) || l.StartsWith("IconFile=", StringComparison.OrdinalIgnoreCase)) || !PointsToAzura(l)) continue;
+                if (original != null && l.StartsWith("IconResource=", StringComparison.OrdinalIgnoreCase)) lines[i] = "IconResource=" + original;
+                else lines.RemoveAt(i);
+            }
+            File.SetAttributes(ini, FileAttributes.Normal);
+            bool empty = lines.All(l => string.IsNullOrWhiteSpace(l) || l.Trim().Equals("[.ShellClassInfo]", StringComparison.OrdinalIgnoreCase));
+            if (empty && knownIcon == null)
+            {
+                // solo tenía el ícono de Azura: se borra y la carpeta deja de ser "personalizada"
+                File.Delete(ini);
+                var da = File.GetAttributes(dir);
+                if ((da & FileAttributes.ReadOnly) != 0) File.SetAttributes(dir, da & ~FileAttributes.ReadOnly);
+            }
+            else
+            {
+                File.WriteAllText(ini, string.Join("\r\n", lines).TrimEnd() + "\r\n", System.Text.Encoding.Unicode);
+                File.SetAttributes(ini, FileAttributes.Hidden | FileAttributes.System);
+            }
+            SHChangeNotifyPath(0x00002000 /* SHCNE_UPDATEITEM */, 0x0005 | 0x2000, dir, IntPtr.Zero);
+            return 1;
+        }
+        catch { return 0; }
+    }
+
+    static void DeleteKeyIfEmpty(string path)
+    {
+        using (var k = Registry.CurrentUser.OpenSubKey(path))
+            if (k == null || k.ValueCount > 0 || k.SubKeyCount > 0) return;
+        try { Registry.CurrentUser.DeleteSubKey(path, false); } catch { }
     }
 
     static void RemoveUserLocked()

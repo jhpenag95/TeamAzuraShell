@@ -13,6 +13,17 @@ public partial class App
     internal bool ApplyingTheme { get; private set; }
 
     /// <summary>Aplica el tema completo. progress recibe el estado de cada pieza (en el hilo de la interfaz).</summary>
+    /// <summary>
+    /// Primer inicio (recién instalado): los ajustes de fábrica marcan el tema como activo, pero con sus piezas
+    /// apagadas. Se aplica como un tema nuevo (no activo), para que esas piezas apagadas no se tomen por
+    /// preferencias del usuario y el tema quede completo.
+    /// </summary>
+    internal Task<List<PartResult>> ApplyThemeFresh(UiDesign d, Action<PartResult>? progress = null)
+    {
+        Settings.ThemeActive = false;
+        return ApplyTheme(d, progress);
+    }
+
     internal async Task<List<PartResult>> ApplyTheme(UiDesign d, Action<PartResult>? progress = null)
     {
         var results = new List<PartResult>();

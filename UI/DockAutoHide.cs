@@ -182,6 +182,8 @@ internal sealed class DockAutoHide : IDisposable
     /// <summary>Muestra el dock un momento (la animación de minimizar vuela a su ícono).</summary>
     public void Hold(TimeSpan t)
     {
+        // la animación de minimizar lo pide desde su propio hilo: el temporizador y la animación van en el de la interfaz
+        if (!_ui.CheckAccess()) { _ui.BeginInvoke(() => Hold(t)); return; }
         if (!Enabled || (_pos == 0 && !_animating)) return;
         _holdUntil = DateTime.Now + t;
         Animate(0);

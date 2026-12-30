@@ -58,6 +58,9 @@ public partial class MainWindow : Window
         IconApps.IsChecked = S.IconPackApps;
         IconExplorer.IsChecked = S.IconPackExplorer;
         IconSystem.IsChecked = S.IconPackSystem;
+        // los temas ya no cambian los íconos de carpetas: el interruptor solo aparece para quitar los de una versión
+        // anterior que pidió permiso de administrador (todas las carpetas y unidades)
+        ExplorerIconsCard.Visibility = S.IconPackExplorer || S.IconPackSystem ? Visibility.Visible : Visibility.Collapsed;
 
         ModeDark.IsChecked = S.Mode == ThemeMode.Oscuro;
         ModeLight.IsChecked = S.Mode == ThemeMode.Claro;

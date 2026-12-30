@@ -294,17 +294,33 @@ internal static class Shell
         SHAppBarMessage(ABM_SETSTATE, ref abd);
     }
 
-    /// <summary>Oculta la barra de Windows (en auto-ocultar para que no reserve espacio).</summary>
+    /// <summary>
+    /// Oculta la barra de Windows (en auto-ocultar para que no reserve espacio). Windows 11 la vuelve a mostrar
+    /// cuando el cursor toca el borde inferior aunque esté oculta; con una región vacía, aunque se muestre no se ve
+    /// ni recibe clics. Es reversible: ShowTaskbar (y el guardián, que pasa por ella) le devuelve su forma.
+    /// </summary>
     public static void HideTaskbar()
     {
         if ((GetTaskbarState() & ABS_AUTOHIDE) == 0) SetTaskbarState(ABS_AUTOHIDE | ABS_ALWAYSONTOP);
-        foreach (var h in Taskbars()) ShowWindow(h, 0 /* SW_HIDE */);
+        foreach (var h in Taskbars()) { Invisible(h, true); ShowWindow(h, 0 /* SW_HIDE */); }
     }
 
     public static void ShowTaskbar(int previousState)
     {
         SetTaskbarState(previousState);
-        foreach (var h in Taskbars()) ShowWindow(h, 5 /* SW_SHOW */);
+        foreach (var h in Taskbars()) { Invisible(h, false); ShowWindow(h, 5 /* SW_SHOW */); }
+    }
+
+    [DllImport("user32.dll")] static extern int SetWindowRgn(IntPtr h, IntPtr rgn, bool redraw);
+    [DllImport("gdi32.dll")] static extern IntPtr CreateRectRgn(int l, int t, int r, int b);
+
+    /// <summary>Región vacía (invisible y sin clics) o la forma normal de la ventana.</summary>
+    static void Invisible(IntPtr h, bool on)
+    {
+        if (h == IntPtr.Zero) return;
+        if (!on) { SetWindowRgn(h, IntPtr.Zero, true); return; }
+        var rgn = CreateRectRgn(0, 0, 0, 0);
+        if (SetWindowRgn(h, rgn, true) == 0) DeleteObject(rgn); // si se aplicó, la región pasa a ser del sistema
     }
 
     [DllImport("user32.dll")] static extern bool GetCursorPos(out PT p);
@@ -354,6 +370,7 @@ internal static class Shell
     public static void PeekTaskbar()
     {
         var tray = TrayService.ExplorerTray();
+        Invisible(tray, false);
         ShowWindow(tray, 5);
         Activate(tray);
     }
@@ -367,6 +384,6 @@ internal static class Shell
 
     public static void ReHideTaskbar()
     {
-        foreach (var h in Taskbars()) ShowWindow(h, 0);
+        foreach (var h in Taskbars()) { Invisible(h, true); ShowWindow(h, 0); }
     }
 }

@@ -59,7 +59,7 @@ public class Settings
 {
     // Apariencia
     public ThemeMode Mode { get; set; } = ThemeMode.Oscuro;
-    public UiDesign Design { get; set; } = UiDesign.Azura;
+    public UiDesign Design { get; set; } = UiDesign.Nexus; // tema de fábrica (recién instalado): Cyan Nexus
     /// <summary>Color de énfasis que había antes de pasar al HUD (se recupera al volver a Azura).</summary>
     public string? AccentBeforeHud { get; set; }   // color de énfasis elegido para el tema Azura
     public string? AccentHud { get; set; }         // color de énfasis elegido para el tema HUD

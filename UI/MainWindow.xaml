@@ -108,7 +108,7 @@
                             </StackPanel>
                         </DockPanel>
                     </Border>
-                    <Border Style="{StaticResource Card}">
+                    <Border x:Name="ExplorerIconsCard" Style="{StaticResource Card}" Visibility="Collapsed">
                         <StackPanel>
                             <DockPanel>
                                 <CheckBox x:Name="IconExplorer" Style="{StaticResource Switch}" DockPanel.Dock="Right" Click="IconExplorer_Click" />
