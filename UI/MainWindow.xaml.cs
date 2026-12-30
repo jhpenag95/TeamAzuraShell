@@ -117,6 +117,8 @@ public partial class MainWindow : Window
         LoadBarValues();
         Startup.IsChecked = S.StartWithWindows;
         UpdAuto.IsChecked = S.UpdateAutoCheck;
+        DonateBtn.Visibility = Core.Community.CanDonate ? Visibility.Visible : Visibility.Collapsed;
+        DonateNote.Text = Core.Community.CanDonate ? "Se abre PayPal en tu navegador: tú eliges la cantidad." : "";
         ShowUpdateState();
         About.Text = $"Azura Shell {typeof(App).Assembly.GetName().Version?.ToString(3)} · Configuración en {Core.Settings.Dir}";
     }
@@ -127,8 +129,8 @@ public partial class MainWindow : Window
     void Nav_Checked(object sender, RoutedEventArgs e)
     {
         if (PageTemas == null || NavGeneral == null) return;
-        var pages = new FrameworkElement[] { PageTemas, PageApariencia, PageVentanas, PageFondos, PageCursores, PageDock, PageInicio, PageBarra, PageWidgets, PageExplorer, PageSonidos, PageGeneral };
-        var navs = new[] { NavTemas, NavApariencia, NavVentanas, NavFondos, NavCursores, NavDock, NavInicio, NavBarra, NavWidgets, NavExplorer, NavSonidos, NavGeneral };
+        var pages = new FrameworkElement[] { PageTemas, PageApariencia, PageVentanas, PageFondos, PageCursores, PageDock, PageInicio, PageBarra, PageWidgets, PageExplorer, PageSonidos, PageGeneral, PageApoyo };
+        var navs = new[] { NavTemas, NavApariencia, NavVentanas, NavFondos, NavCursores, NavDock, NavInicio, NavBarra, NavWidgets, NavExplorer, NavSonidos, NavGeneral, NavApoyo };
         for (int i = 0; i < pages.Length; i++)
             pages[i].Visibility = navs[i].IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (NavVentanas.IsChecked == true) RefreshOpenApps();
@@ -140,7 +142,7 @@ public partial class MainWindow : Window
     {
         var nav = name.ToLowerInvariant() switch
         {
-            "ventanas" => NavVentanas, "fondos" => NavFondos, "dock" => NavDock, "inicio" => NavInicio, "barra" => NavBarra, "widgets" => NavWidgets, "explorador" => NavExplorer, "sonidos" => NavSonidos, "cursores" => NavCursores, "general" => NavGeneral, "apariencia" => NavApariencia, _ => NavTemas,
+            "ventanas" => NavVentanas, "fondos" => NavFondos, "dock" => NavDock, "inicio" => NavInicio, "barra" => NavBarra, "widgets" => NavWidgets, "explorador" => NavExplorer, "sonidos" => NavSonidos, "cursores" => NavCursores, "general" => NavGeneral, "apoyo" => NavApoyo, "apariencia" => NavApariencia, _ => NavTemas,
         };
         nav.IsChecked = true;
     }
@@ -1344,6 +1346,12 @@ public partial class MainWindow : Window
         }
         finally { UpdCheckBtn.IsEnabled = true; _updBusy = false; }
     }
+
+    // ---------------------------------------------------------------- apoyo y sugerencias
+    void Donate_Click(object sender, RoutedEventArgs e) => Core.Community.Open(Core.Community.DonateUrl);
+    void Suggest_Click(object sender, RoutedEventArgs e) => Core.Community.Open(Core.Community.SuggestUrl);
+    void Bug_Click(object sender, RoutedEventArgs e) => Core.Community.Open(Core.Community.BugUrl(S.ThemeActive ? Core.ThemeProfiles.Get(S.Design).Name : "Windows original"));
+    void Repo_Click(object sender, RoutedEventArgs e) => Core.Community.Open(Core.Community.RepoUrl);
 
     void Restore_Click(object sender, RoutedEventArgs e)
     {

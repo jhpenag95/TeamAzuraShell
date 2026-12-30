@@ -535,6 +535,8 @@ public partial class App : System.Windows.Application
                 try { TerminalTheme.Sync(Settings); } catch (Exception ex) { Log(ex); }
                 // inicio con Windows: tarea de inicio de sesión (sin la espera de la clave Run); migra la anterior
                 if (Settings.StartWithWindows) Task.Run(ThemeService.EnsureStartup);
+                // una sola vez, tras una semana de uso: una invitación amable a apoyar el proyecto
+                SupportReminderOnce();
                 // actualizaciones: solo se consulta (una vez al día, si está activado); instalar siempre lo decide el usuario
                 StartUpdateChecks();
                 // precarga la lista de apps para que el primer Inicio abra al instante
@@ -681,6 +683,7 @@ public partial class App : System.Windows.Application
             {
                 Settings.UpdateNotified = m.Version;
                 Settings.Save();
+                _tray.BalloonTipClicked -= OnSupportBalloon;
                 _tray.BalloonTipClicked -= OnUpdateBalloon;
                 _tray.BalloonTipClicked += OnUpdateBalloon;
                 _tray.ShowBalloonTip(10000, $"Azura Shell {m.Version} disponible", "Abre General → Actualizaciones para ver las novedades e instalarla.", Forms.ToolTipIcon.Info);
@@ -701,6 +704,32 @@ public partial class App : System.Windows.Application
     }
 
     void OnUpdateBalloon(object? sender, EventArgs e) => OpenSettings("general");
+
+    /// <summary>
+    /// Invitación a apoyar el proyecto: un único aviso en la bandeja, a los 7 días de usar Azura (nunca más, aunque no
+    /// se pulse). Al pulsarlo se abre la página «Apoya el proyecto»; no abre el navegador ni pide nada por sí solo.
+    /// </summary>
+    void SupportReminderOnce()
+    {
+        if (Settings.SupportPromptShown) return;
+        if (Settings.FirstSeen == null) { Settings.FirstSeen = DateTime.UtcNow; Settings.Save(); return; }
+        if (DateTime.UtcNow - Settings.FirstSeen.Value < TimeSpan.FromDays(7)) return;
+        var t = new DispatcherTimer { Interval = TimeSpan.FromMinutes(5) };
+        t.Tick += (_, _) =>
+        {
+            t.Stop();
+            if (_tray == null || Settings.SupportPromptShown) return;
+            Settings.SupportPromptShown = true;
+            Settings.Save();
+            _tray.BalloonTipClicked -= OnUpdateBalloon;
+            _tray.BalloonTipClicked -= OnSupportBalloon;
+            _tray.BalloonTipClicked += OnSupportBalloon;
+            _tray.ShowBalloonTip(10000, "¿Te gusta Azura Shell?", "Lo hace una sola persona en su tiempo libre. Si te ha gustado, descubre cómo apoyarlo o deja tu sugerencia.", Forms.ToolTipIcon.None);
+        };
+        t.Start();
+    }
+
+    void OnSupportBalloon(object? sender, EventArgs e) { if (_tray != null) _tray.BalloonTipClicked -= OnSupportBalloon; OpenSettings("apoyo"); }
 
     void StartBootGuard()
     {
@@ -1034,6 +1063,9 @@ public partial class App : System.Windows.Application
         });
         var next = new Forms.ToolStripMenuItem("Siguiente fondo", null, (_, _) => Wallpapers.NextSlide());
         menu.Items.AddRange(new Forms.ToolStripItem[] { dark, light, auto, new Forms.ToolStripSeparator(), fx, next, new Forms.ToolStripSeparator() });
+        menu.Items.Add("♥  Apoyar Azura Shell", null, (_, _) => OpenSettings("apoyo"));
+        menu.Items.Add("Enviar una sugerencia", null, (_, _) => Community.Open(Community.SuggestUrl));
+        menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Salir", null, (_, _) => ExitApp());
         menu.Opening += (_, _) =>
         {

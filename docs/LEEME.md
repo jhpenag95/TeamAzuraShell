@@ -715,3 +715,16 @@ Reloj de gran formato que flota directamente sobre el fondo de pantalla: sin tar
 
 Limitación: la medición usa la imagen del fondo de pantalla de Windows. Con un fondo de vídeo se adapta al último fondo estático, no a cada fotograma.
 
+
+## Apoya el proyecto: donaciones y sugerencias
+
+- **Dónde**: Ajustes → **«Apoya el proyecto»** (con un corazón, al final de la barra lateral) y en el menú del ícono de
+  la bandeja: «♥ Apoyar Azura Shell» y «Enviar una sugerencia».
+- **Donar**: el botón «Donar con PayPal» abre PayPal en el navegador; el usuario elige la cantidad. El enlace es
+  `https://paypal.me/AzuraShell` y está en `Core/Community.cs` (`DonateUrl`). Si se vacía, el botón no se muestra.
+- **Sugerencias y problemas**: abren GitHub Issues con un formulario en español (`.github/ISSUE_TEMPLATE`). La versión
+  de Azura y, en los problemas, la de Windows y el tema en uso ya van escritos. Hace falta una cuenta de GitHub, y lo
+  que se escribe es público.
+- **Recordatorio**: una sola vez, a los 7 días de uso, un aviso amable en la bandeja que abre esa página. Nunca se
+  repite, y nunca abre el navegador ni pide nada por su cuenta.
+- También aparecen en el README del repositorio y al final de las notas de cada versión publicada.

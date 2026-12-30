@@ -23,6 +23,20 @@ Ejecutable para distribuir (un solo archivo, sin instalar .NET):
 dotnet publish -c Release -o dist
 ```
 
+## ♥ Apoya el proyecto
+
+Azura Shell es gratis y lo hace una sola persona, en su tiempo libre. Cada tema, cada ícono y cada detalle del dock
+está diseñado y probado una y otra vez para que tu Windows se vea bonito sin volverse lento ni inseguro: sin anuncios
+y sin recoger tus datos.
+
+Si Azura le dio una nueva cara a tu escritorio, un pequeño aporte ayuda a dedicarle más horas: temas nuevos,
+correcciones y mejoras para todos. Cualquier cantidad cuenta, y si ahora no puedes, compartirlo, darle una ⭐ al
+repositorio o dejar una sugerencia también es una gran ayuda.
+
+- **Donar**: [paypal.me/AzuraShell](https://paypal.me/AzuraShell), también desde la app (Ajustes → «Apoya el proyecto»).
+- **💡 Sugerencias**: [proponer una idea](https://github.com/jhpenag95/TeamAzuraShell/issues/new?template=sugerencia.yml)
+- **🐞 Problemas**: [reportar un problema](https://github.com/jhpenag95/TeamAzuraShell/issues/new?template=error.yml)
+
 ## Publicar versiones
 
 Las versiones se publican en GitHub Releases al subir una etiqueta `vX.Y.Z`. El flujo de Actions compila, prueba,

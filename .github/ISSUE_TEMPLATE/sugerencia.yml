@@ -1,0 +1,39 @@
+name: 💡 Sugerencia
+description: Una idea, un tema o una mejora que te gustaría ver en Azura Shell
+title: "[Sugerencia] "
+labels: ["sugerencia"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ¡Gracias por tomarte el tiempo! Leo todas las sugerencias. Esta página es pública: no escribas datos personales.
+  - type: textarea
+    id: idea
+    attributes:
+      label: ¿Qué te gustaría?
+      description: Cuéntalo con tus palabras. Si tienes una imagen de referencia, puedes pegarla aquí.
+    validations:
+      required: true
+  - type: textarea
+    id: motivo
+    attributes:
+      label: ¿Para qué te serviría?
+      description: Opcional. Ayuda a entender qué problema resuelve.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Parte de Azura
+      options:
+        - Temas
+        - Dock
+        - Barra superior
+        - Inicio
+        - Isla dinámica
+        - Widgets
+        - Fondos, cursores o sonidos
+        - Otra
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Azura Shell
+      description: Se rellena sola si la abres desde la app.

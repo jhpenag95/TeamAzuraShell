@@ -47,6 +47,7 @@
                 <RadioButton Style="{StaticResource Nav}" Tag="&#xEC50;" Content="Explorador" Checked="Nav_Checked" x:Name="NavExplorer" />
                 <RadioButton Style="{StaticResource Nav}" Tag="&#xE767;" Content="Sonidos y bloqueo" Checked="Nav_Checked" x:Name="NavSonidos" />
                 <RadioButton Style="{StaticResource Nav}" Tag="&#xE713;" Content="General" Checked="Nav_Checked" x:Name="NavGeneral" />
+                <RadioButton Style="{StaticResource Nav}" Tag="&#xEB51;" Content="Apoya el proyecto" Checked="Nav_Checked" x:Name="NavApoyo" Margin="0,10,0,0" AutomationProperties.AutomationId="NavApoyo" />
 
                 
                 
@@ -872,6 +873,66 @@
                                Text="Todo es reversible: al apagar una opción o «Quitar el tema» vuelven tus sonidos y tu imagen de bloqueo anteriores (Azura guarda una copia antes del primer cambio)." />
                     <TextBlock Style="{StaticResource Sub}" Margin="2,8,0,0" TextWrapping="Wrap"
                                Text="Limitaciones: el sonido de inicio de Windows no se puede cambiar. El reloj, la tipografía y la distribución de la pantalla de bloqueo los fija Windows; cambiarlos exigiría modificar componentes de seguridad del inicio de sesión, que Azura no toca." />
+                </StackPanel>
+
+                <!-- ====== APOYA EL PROYECTO -->
+                <StackPanel x:Name="PageApoyo" Visibility="Collapsed">
+                    <TextBlock Text="Apoya el proyecto" Style="{StaticResource H1}" />
+                    <TextBlock Text="Azura Shell es gratis y lo hace una sola persona." Style="{StaticResource Sub}" />
+                    <Border Style="{StaticResource Card}" Margin="0,22,0,8" Padding="22,20">
+                        <StackPanel>
+                            <TextBlock Text="&#xEB52;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" FontSize="26" Foreground="{DynamicResource Accent}" Margin="0,0,0,10" />
+                            <TextBlock Text="Detrás de cada tema hay muchas horas" Style="{StaticResource H2}" FontSize="17" />
+                            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="13.5" LineHeight="20"
+                                       Text="Cada tema, cada ícono y cada detalle del dock lo diseño y lo programo en mi tiempo libre, probándolo una y otra vez para que tu Windows se vea bonito sin volverse lento ni inseguro. Azura no tiene anuncios, no recoge tus datos y nunca te pedirá pagar por usarlo." />
+                            <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,8,0,0" FontSize="13.5" LineHeight="20"
+                                       Text="Si Azura le dio una nueva cara a tu escritorio, un pequeño aporte me ayuda a dedicarle más horas: temas nuevos, correcciones y mejoras para todos. Cualquier cantidad cuenta, y si ahora no puedes, compartirlo o dejar una sugerencia también es una gran ayuda." />
+                            <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
+                                <Button x:Name="DonateBtn" Style="{StaticResource AccentBtn}" Click="Donate_Click" AutomationProperties.AutomationId="DonateBtn" Padding="18,8">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xEB52;" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" VerticalAlignment="Center" Margin="0,0,8,0" />
+                                        <TextBlock Text="Donar con PayPal" VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </Button>
+                                <TextBlock x:Name="DonateNote" Style="{StaticResource Sub}" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap"
+                                           Text="Se abre PayPal en tu navegador: tú eliges la cantidad." />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Text="Ayúdame a mejorarlo" Style="{StaticResource Section}" />
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <Button Style="{StaticResource Btn}" Content="Enviar una sugerencia" DockPanel.Dock="Right" VerticalAlignment="Center" Click="Suggest_Click" AutomationProperties.AutomationId="SuggestBtn" />
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="¿Qué te gustaría ver en Azura?" Style="{StaticResource H2}" />
+                                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
+                                           Text="Un tema, una función, un detalle que cambiarías… Leo todas las sugerencias: muchas de las mejoras de Azura salieron de ideas de quienes lo usan." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <Button Style="{StaticResource Btn}" Content="Reportar un problema" DockPanel.Dock="Right" VerticalAlignment="Center" Click="Bug_Click" AutomationProperties.AutomationId="BugBtn" />
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="¿Algo no funciona bien?" Style="{StaticResource H2}" />
+                                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
+                                           Text="Cuéntamelo y lo corrijo. La versión de Azura, la de Windows y tu tema ya van escritos en el formulario." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <DockPanel>
+                            <Button Style="{StaticResource Btn}" Content="Abrir en GitHub" DockPanel.Dock="Right" VerticalAlignment="Center" Click="Repo_Click" />
+                            <StackPanel Margin="0,0,16,0">
+                                <TextBlock Text="Otras formas de apoyar" Style="{StaticResource H2}" />
+                                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap"
+                                           Text="Dale una estrella al proyecto en GitHub o recomiéndaselo a alguien: que más gente lo conozca es lo que más lo hace crecer." />
+                            </StackPanel>
+                        </DockPanel>
+                    </Border>
+                    <TextBlock Style="{StaticResource Sub}" Margin="2,10,0,0" TextWrapping="Wrap"
+                               Text="Las sugerencias y los problemas se envían desde GitHub (necesitas una cuenta gratuita) y son públicos: no escribas datos personales. Azura no envía nada por su cuenta." />
+                    <TextBlock Style="{StaticResource Sub}" Margin="2,14,0,0" Text="Gracias por usar Azura Shell. ♥" />
                 </StackPanel>
 
                 <!-- ====== GENERAL -->

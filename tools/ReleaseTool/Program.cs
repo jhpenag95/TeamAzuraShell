@@ -98,7 +98,10 @@ static string BuildReleaseNotes(UpdateManifest m) =>
     $"**Instalar o actualizar:** descarga `{m.FileName}` y ábrelo. Si ya tienes Azura Shell, se actualiza conservando tus temas y tu configuración; " +
     "la propia app también avisa de esta versión (General → Actualizaciones).\n\n" +
     $"**Verificación:** SHA-256 `{m.Sha256}` ({m.Size:N0} bytes). `azura-update.json` está firmado (ECDSA P-256) " +
-    "y Azura Shell comprueba la firma y el SHA-256 antes de instalar.\n";
+    "y Azura Shell comprueba la firma y el SHA-256 antes de instalar.\n\n" +
+    "**♥ Apoya el proyecto:** Azura Shell es gratis y lo hace una sola persona. Si te gusta, puedes [donar con PayPal](https://paypal.me/AzuraShell) " +
+    "(también desde la app: Ajustes → «Apoya el proyecto»), darle una ⭐ al repositorio o " +
+    $"[dejar una sugerencia]({UpdateManifest.DownloadPrefix.Replace("/releases/download/", "/issues/new?template=sugerencia.yml")}).\n";
 
 sealed class Args
 {
