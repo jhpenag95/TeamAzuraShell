@@ -48,6 +48,9 @@ repositorio o dejar una sugerencia también es una gran ayuda.
 - **💡 Sugerencias**: [proponer una idea](https://github.com/jhpenag95/TeamAzuraShell/issues/new?template=sugerencia.yml)
 - **🐞 Problemas**: [reportar un problema](https://github.com/jhpenag95/TeamAzuraShell/issues/new?template=error.yml)
 
+Azura Shell no acepta aportes de código (los Pull Requests se cierran solos). Las sugerencias y los reportes de
+problemas sí son bienvenidos: cómo hacerlo, en [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## Seguridad y reversibilidad
 
 - No desactiva Windows Defender, Windows Update, UAC ni otros mecanismos de seguridad.
@@ -116,6 +119,11 @@ commits normales no publican nada. El procedimiento completo está en [docs/PUBL
 | `tools/` | Herramienta de publicación (manifiesto firmado) y empaquetado de recursos |
 | `.github/` | Flujo de publicación y formularios de sugerencias y problemas |
 | `docs/` | [Guía de uso](docs/LEEME.md), [novedades](docs/NOVEDADES.md) y [cómo publicar](docs/PUBLICAR.md) |
+
+## Licencia
+
+© jhpenag95. Todos los derechos reservados. Puedes descargar y usar Azura Shell gratis. El código está a la vista,
+pero no se permite copiarlo, modificarlo ni redistribuirlo sin permiso.
 
 ## Licencias de terceros
 

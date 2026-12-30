@@ -1,0 +1,31 @@
+# Azura Shell no acepta aportes de código: los Pull Requests de otras cuentas se cierran con un mensaje amable que
+# lleva a las sugerencias y al reporte de problemas. No descarga ni ejecuta el código del Pull Request.
+name: Cerrar Pull Requests
+
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  cerrar:
+    if: github.event.pull_request.user.login != github.repository_owner
+    runs-on: ubuntu-latest
+    steps:
+      - name: Agradecer y cerrar
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          gh pr close "$PR" --repo "$REPO" --comment "¡Gracias por tu interés en Azura Shell! 💙
+
+          Este proyecto lo desarrolla una sola persona y no acepta aportes de código, así que este Pull Request se cierra automáticamente.
+
+          Tu ayuda es muy bienvenida de otra forma:
+          - 💡 [Proponer una idea](https://github.com/${REPO}/issues/new?template=sugerencia.yml)
+          - 🐞 [Reportar un problema](https://github.com/${REPO}/issues/new?template=error.yml)
+
+          Si tu cambio corrige un fallo, descríbelo en un reporte de problema y lo revisaré."
