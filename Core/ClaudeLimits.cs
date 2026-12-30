@@ -42,7 +42,7 @@ public static class ClaudeLimits
             try
             {
                 var d = await Fetch();
-                if (d != null) { Last = d; ui.BeginInvoke(changed); }
+                if (d != null) { Last = d; _ = ui.BeginInvoke(changed); }
             }
             catch (Exception ex) { Log.Error("limites claude", ex); }
             finally { Interlocked.Exchange(ref _busy, 0); }

@@ -27,7 +27,7 @@ internal sealed class AiPanel : Flyout
     readonly DispatcherTimer _hover = new() { Interval = TimeSpan.FromMilliseconds(120) };
     DateTime _outsideSince = DateTime.MaxValue;
     bool _pinned;
-    internal static bool KeepOpenForTests;
+    internal static bool KeepOpenForTests = false; // solo lo cambian las pruebas (Debug)
 
     [StructLayout(LayoutKind.Sequential)] struct PT { public int X, Y; }
     [DllImport("user32.dll")] static extern bool GetCursorPos(out PT p);
@@ -155,7 +155,7 @@ internal sealed class AiPanel : Flyout
     // ---------------------------------------------------------------- ícono de una IA (ícono real de su programa o monograma)
     static readonly Dictionary<string, ImageSource?> IconCache = new();
 
-    public static FrameworkElement Icon(AiInfo a, double size)
+    public static new FrameworkElement Icon(AiInfo a, double size)
     {
         if (!IconCache.TryGetValue(a.Id, out var img))
         {

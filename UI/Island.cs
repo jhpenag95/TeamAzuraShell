@@ -991,7 +991,7 @@ internal sealed class Island : Window
             IslandHub.LastMedia = (np.Title ?? "", DateTime.Now);
             var banner = new Activity
             {
-                Kind = ActivityKind.Media, Image = np.Cover, Glyph = "\uE8D6", Title = np.Title, Detail = string.IsNullOrEmpty(np.Artist) ? AppLabel(np.App) : np.Artist,
+                Kind = ActivityKind.Media, Image = np.Cover, Glyph = "\uE8D6", Title = np.Title ?? "", Detail = string.IsNullOrEmpty(np.Artist) ? AppLabel(np.App) : np.Artist,
                 Duration = TimeSpan.FromSeconds(3.6), Click = MediaSession.OpenApp,
             };
             // solo los controles que la app admite

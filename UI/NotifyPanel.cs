@@ -45,7 +45,7 @@ public sealed class NotifyPanel : Flyout
             // la lista se vacía al momento; luego se confirma con lo que queda en Windows
             _list.Children.Clear();
             _list.Children.Add(E("\uEA8F", "Sin notificaciones nuevas", "Aquí aparecerán los avisos de tus apps."));
-            _clear.Visibility = Visibility.Collapsed;
+            _clear!.Visibility = Visibility.Collapsed; // ya asignado: el clic llega después de crear el botón
             _count.Text = "";
             await Notifications.ClearAll();
             await Task.Delay(400);

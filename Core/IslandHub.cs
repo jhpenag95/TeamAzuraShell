@@ -84,7 +84,7 @@ internal static class IslandHub
         if (_recent.Any(r => r.Kind == a.Kind && (now - r.Time).TotalSeconds < 20 &&
                              string.Equals(r.Title, a.Title, StringComparison.OrdinalIgnoreCase) && string.Equals(r.Detail, a.Detail, StringComparison.OrdinalIgnoreCase)))
             return true;
-        if (a.Kind == ActivityKind.Notification && (LastMedia.Title?.Length ?? 0) > 2 && (now - LastMedia.At).TotalSeconds < 20 &&
+        if (a.Kind == ActivityKind.Notification && LastMedia.Title.Length > 2 && (now - LastMedia.At).TotalSeconds < 20 &&
             ((a.Title + " " + a.Detail).Contains(LastMedia.Title, StringComparison.OrdinalIgnoreCase)))
             return true;
         return false;

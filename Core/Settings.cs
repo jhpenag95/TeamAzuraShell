@@ -239,7 +239,7 @@ public class Settings
     // ---------------------------------------------------------------- persistencia
     public static string Dir => DirOverride ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "AzuraShell");
     /// <summary>Solo para las pruebas de persistencia (Debug): una carpeta temporal en lugar de la real.</summary>
-    internal static string? DirOverride;
+    internal static string? DirOverride = null;
     static string FilePath => Path.Combine(Dir, "settings.json");
     static readonly JsonSerializerOptions Opts = new() { WriteIndented = true, NumberHandling = System.Text.Json.Serialization.JsonNumberHandling.AllowNamedFloatingPointLiterals };
 
@@ -396,7 +396,7 @@ public class Settings
 
     static readonly object _saveLock = new();
     /// <summary>Pruebas (Debug): vista previa en memoria de otro diseño sin que cuente como intento de sobrescribir.</summary>
-    [System.Text.Json.Serialization.JsonIgnore] internal bool AllowDesignPreview;
+    [System.Text.Json.Serialization.JsonIgnore] internal bool AllowDesignPreview = false;
 
     /// <summary>
     /// Guarda al instante y de forma segura: se escribe un archivo temporal que se fuerza al disco (no queda en la
