@@ -157,6 +157,33 @@ internal static class ThemeProfilesTest
         Check("Primer inicio (sin la corrección): el dock quedaba apagado", !g.DockEnabled);
         Check("Ningún tema cambia los íconos de carpetas", ThemeProfiles.All.All(p => !p.Has(ThemePart.IconosExplorador)));
 
+        // ocultación automática del dock: una sola regla, igual en todos los temas
+        var fab = new Settings();
+        Check("Dock de fábrica: ocultación activada y se oculta con ventanas (antes la reserva de fábrica lo impedía)",
+              fab.DockAutoHide && fab.DockReserveSpace && UI.DockController.HidesForWindows(fab) && !UI.DockController.ReservesSpace(fab));
+        foreach (var (auto, reserve) in new[] { (true, true), (true, false), (false, true), (false, false) })
+        {
+            var t = new Settings { DockAutoHide = auto, DockReserveSpace = reserve };
+            bool hides = UI.DockController.HidesForWindows(t), reserves = UI.DockController.ReservesSpace(t);
+            Check($"Dock ocultar={auto} reservar={reserve}: se oculta={hides}, reserva={reserves}",
+                  hides == auto && reserves == (!auto && reserve) && !(hides && reserves));
+        }
+        foreach (var from in ThemeProfiles.All)
+            foreach (var to in ThemeProfiles.All)
+            {
+                if (from.Design == to.Design) continue;
+                foreach (bool auto in new[] { true, false })
+                {
+                    var t = new Settings { ThemeActive = false, DockAutoHide = auto, DockAutoHideDelay = 1300, DockReserveSpace = !auto, DockHideOnFullscreen = !auto };
+                    ThemeProfiles.Package(t, from.Design); t.ThemeActive = true;
+                    ThemeProfiles.Remember(t); ThemeProfiles.Package(t, to.Design);
+                    if (t.DockAutoHide != auto || t.DockAutoHideDelay != 1300 || t.DockReserveSpace != !auto || t.DockHideOnFullscreen != !auto)
+                    { Check($"Cambiar de {from.Name} a {to.Name} conserva la ocultación del dock ({auto})", false); goto dockDone; }
+                }
+            }
+        Check($"Cambiar entre los {ThemeProfiles.All.Count()} temas (todas las parejas) conserva la ocultación del dock, su espera y sus opciones", true);
+        dockDone:
+
         sb.AppendLine(fails == 0 ? "TODO OK" : $"{fails} FALLOS");
         return sb.ToString();
     }

@@ -35,7 +35,15 @@ internal sealed class DockController : IDisposable
     DockAutoHide? _auto;
     public bool Running => _glass != null;
     /// <summary>Con ocultación automática no se reserva espacio: las ventanas maximizadas usan toda la pantalla.</summary>
-    public bool ReserveSpace => S.DockReserveSpace && !S.DockAutoHide;
+    public bool ReserveSpace => ReservesSpace(S);
+
+    /// <summary>
+    /// Regla única (la usan el dock, la ocultación automática y la página Dock; no depende del tema): con «Ocultar
+    /// automáticamente» el dock no reserva espacio y se oculta cuando una ventana ocupa su zona; sin ella, reserva el
+    /// espacio si esa opción está activa. Nunca las dos a la vez ni ninguna de las dos con la ocultación activada.
+    /// </summary>
+    internal static bool ReservesSpace(Settings s) => s.DockReserveSpace && !s.DockAutoHide;
+    internal static bool HidesForWindows(Settings s) => s.DockAutoHide && !ReservesSpace(s);
     /// <summary>Desplazamiento hacia abajo del dock mientras se oculta (px físicos).</summary>
     public int SlidePx => _auto?.SlidePx ?? 0;
     /// <summary>Un menú del dock está abierto: no se oculta.</summary>
@@ -284,6 +292,8 @@ internal sealed class DockController : IDisposable
 #if DEBUG
     public void TestClick(string name) => _icons?.TestClick(name);
     public string TestState() => _icons?.TestState() ?? "";
+    public string TestAutoHide() => _auto?.TestState() ?? "sin ocultación";
+    public void TestEdge(bool inside, bool keep) => _auto?.TestEdge(inside, keep);
 #endif
     public void SavePins() => S.Save();
     public Settings Settings => S;

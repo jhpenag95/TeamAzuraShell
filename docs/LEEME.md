@@ -558,6 +558,18 @@ Se abre con el ícono de red o de batería de la barra superior (o con la config
 - **Al minimizar con el dock oculto**: el dock sube un momento para que la ventana vuele a su ícono.
 - **Ajustes → Dock → «Ocultar automáticamente»** (activado por defecto) y «Espera antes de ocultarse». Con la ocultación activa no se reserva espacio: las ventanas maximizadas usan toda la pantalla, como en macOS. Al desactivarla, el dock vuelve a quedar siempre visible y «Reservar espacio» funciona como antes.
 - **Cómo funciona por dentro**: eventos nativos de Windows (cambios de foco, mostrar, ocultar, mover, redimensionar, minimizar y escritorios virtuales), sin temporizadores que revisen las ventanas sin parar; las ventanas solo se revisan una vez después de cada ráfaga de cambios. El puntero se vigila con un gancho de ratón de bajo nivel en un hilo propio, solo mientras el dock está oculto o mostrado por el puntero; devuelve cada evento a Windows al instante y no toca los clics. La animación mueve las dos capas del dock juntas, en píxeles enteros, un paso por fotograma: sin perder nitidez ni desalinearse.
+- **Corrección (29-12-2026): el dock dejaba de ocultarse en todos los temas.** La ocultación exigía además que
+  «Reservar espacio» estuviera apagado. Esa opción viene activada de fábrica y la página Dock la bloquea mientras la
+  ocultación está activa, así que con la configuración recién instalada el dock nunca se ocultaba. Por eso «volvía»
+  cada vez que la configuración empezaba de cero. Ahora hay una sola regla en `DockController`
+  (`HidesForWindows` / `ReservesSpace`): con «Ocultar automáticamente», el dock se oculta y no reserva espacio; sin
+  ella, se queda visible y reserva el espacio si esa opción está activa. La usan el dock, la ocultación y la página
+  Dock, igual en todos los temas. Los temas no tocan estas opciones: se conservan al cambiar de tema, al reiniciar y
+  al actualizar. La vuelta tras minimizar usa un solo temporizador, en lugar de crear uno cada vez.
+  Segundo fallo, encontrado en la prueba en vivo: al reiniciar la ocultación (cambiar de tema, cambiar un ajuste del
+  dock o cambiar la pantalla) el dock volvía a mostrarse, pero se quedaba anotado que iba a ocultarse. Por eso no se
+  ocultaba hasta que el cursor pasara por el borde. Ahora el reinicio deja el estado completo en «visible» y se
+  vuelve a evaluar al instante. Prueba en vivo con los 6 temas: 43 de 43 comprobaciones bien.
 - **Limitación**: el dock de Azura solo se coloca abajo, en la pantalla principal (no hay opción de ponerlo arriba ni a los lados), así que la ocultación sigue esa posición. En otros monitores no hay dock: allí la detección no aplica. La barra de tareas de Windows sigue oculta por Azura, así que no compite con el dock.
 
 ## Minimizar, restaurar y maximizar

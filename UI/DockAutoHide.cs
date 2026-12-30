@@ -43,6 +43,7 @@ internal sealed class DockAutoHide : IDisposable
     readonly DispatcherTimer _eval = new() { Interval = TimeSpan.FromMilliseconds(40) };
     readonly DispatcherTimer _showSoon = new() { Interval = TimeSpan.FromMilliseconds(260) };
     readonly DispatcherTimer _leave = new();
+    readonly DispatcherTimer _holdEnd = new();   // uno solo (antes se creaba uno por cada minimizar)
     readonly EdgeWatcher _edge;
     readonly uint _myPid = (uint)Environment.ProcessId;
 
@@ -63,6 +64,7 @@ internal sealed class DockAutoHide : IDisposable
         _eval.Tick += (_, _) => { _eval.Stop(); Evaluate(); };
         _showSoon.Tick += (_, _) => { _showSoon.Stop(); Evaluate(showNow: true); };
         _leave.Tick += (_, _) => { _leave.Stop(); OnLeaveTimeout(); };
+        _holdEnd.Tick += (_, _) => { _holdEnd.Stop(); Evaluate(); };
         _edge = new EdgeWatcher((inside, mode) => _ui.BeginInvoke(() => OnEdge(inside, mode)));
     }
 
@@ -95,10 +97,14 @@ internal sealed class DockAutoHide : IDisposable
     {
         foreach (var h in _hooks) if (h != IntPtr.Zero) Native.UnhookWinEvent(h);
         _hooks.Clear();
-        _eval.Stop(); _showSoon.Stop(); _leave.Stop();
+        _eval.Stop(); _showSoon.Stop(); _leave.Stop(); _holdEnd.Stop();
         _edge.Disarm();
         _hover = false; _obstructed = false;
         if (_pos != 0 || _animating) { StopAnim(); SetPos(0); ShowWindows(true); }
+        // el destino también vuelve a «visible»: si quedaba en «oculto», Evaluate creía que ya se estaba ocultando y no
+        // volvía a ocultarlo, así que tras cambiar de tema, un ajuste del dock o la pantalla, el dock se quedaba a la
+        // vista hasta que el cursor pasara por el borde
+        _from = _to = 0;
     }
 
     /// <summary>Cambió la configuración: se reinician los eventos y se reevalúa.</summary>
@@ -122,7 +128,10 @@ internal sealed class DockAutoHide : IDisposable
         if (!_c.Running) return;
         bool full = S.DockHideOnFullscreen && ForegroundFullscreen();
         bool prevObstructed = _obstructed;
-        _obstructed = S.DockAutoHide && !S.DockReserveSpace && Obstructed(margin: prevObstructed ? 18 : 6);
+        // antes: «S.DockAutoHide && !S.DockReserveSpace»: «Reservar espacio» viene activado de fábrica y la página Dock lo
+        // bloquea mientras la ocultación está activa, así que el dock nunca se ocultaba. La regla es una sola y está en
+        // DockController (la ocultación manda sobre la reserva), para todos los temas
+        _obstructed = DockController.HidesForWindows(S) && Obstructed(margin: prevObstructed ? 18 : 6);
         bool overDock = CursorIn(KeepZone());
         if ((_obstructed || full) && overDock && !_hover && _pos < 1) { _hover = true; ArmEdge(); } // el cursor ya está en el dock
         bool wantHidden = (_obstructed || full) && !_hover && !_c.MenuOpen && DateTime.Now >= _holdUntil;
@@ -187,10 +196,22 @@ internal sealed class DockAutoHide : IDisposable
         if (!Enabled || (_pos == 0 && !_animating)) return;
         _holdUntil = DateTime.Now + t;
         Animate(0);
-        var again = new DispatcherTimer { Interval = t + TimeSpan.FromMilliseconds(50) };
-        again.Tick += (_, _) => { again.Stop(); Evaluate(); };
-        again.Start();
+        _holdEnd.Stop();
+        _holdEnd.Interval = t + TimeSpan.FromMilliseconds(50);
+        _holdEnd.Start();
     }
+
+#if DEBUG
+    /// <summary>Pruebas: estado de la ocultación (sin mover el ratón).</summary>
+    internal string TestState() =>
+        $"auto={S.DockAutoHide} reserva={S.DockReserveSpace} reservaEfectiva={_c.ReserveSpace} tapado={_obstructed} hover={_hover} " +
+        $"pos={_pos:0.##} animando={_animating} oculto={Hidden} ganchos={_hooks.Count} espera={S.DockAutoHideDelay}";
+    /// <summary>Pruebas: como si el cursor entrara o saliera del borde (Trigger) o de la zona del dock (Keep).</summary>
+    internal void TestEdge(bool inside, bool keep) => OnEdge(inside, keep ? EdgeWatcher.Mode.Keep : EdgeWatcher.Mode.Trigger);
+#else
+    internal string TestState() => "";
+    internal void TestEdge(bool inside, bool keep) { }
+#endif
 
     // ---------------------------------------------------------------- zonas (píxeles físicos)
     /// <summary>Rectángulo de la píldora como si estuviera visible.</summary>
