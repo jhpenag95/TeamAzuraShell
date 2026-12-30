@@ -5,6 +5,10 @@ dinámica, menú Inicio propio, widgets de escritorio, animaciones de ventanas, 
 claro u oscuro. Es una aplicación de escritorio en C# (.NET 8, WPF): un solo ejecutable, de bajo consumo, sin
 anuncios ni recogida de datos. Todo lo que cambia en Windows se puede revertir.
 
+![Los seis temas de Azura Shell](docs/capturas/temas.gif)
+
+**[⬇ Descargar la última versión](https://github.com/jhpenag95/TeamAzuraShell/releases/latest)**
+
 ## Temas
 
 | Tema | Estilo |
@@ -18,6 +22,16 @@ anuncios ni recogida de datos. Todo lo que cambia en Windows se puede revertir.
 
 Cada tema trae sus piezas (dock, barra superior, íconos, cursores, fondo, sonidos, pantalla de bloqueo…). Cada pieza se
 puede apagar por separado, y Azura recuerda lo que personalizaste de cada tema.
+
+| | |
+|---|---|
+| ![Cyan Nexus](docs/capturas/cyan-nexus.jpg) **Cyan Nexus** | ![Neo Mecha](docs/capturas/neo-mecha.jpg) **Neo Mecha** |
+| ![Neo Fluent](docs/capturas/neo-fluent.jpg) **Neo Fluent** | ![Cumbre](docs/capturas/cumbre.jpg) **Cumbre** |
+| ![Azura](docs/capturas/azura.jpg) **Azura** | ![Isla](docs/capturas/isla.jpg) **Isla** |
+
+El dock y la barra superior cambian con cada tema:
+
+![Dock y barra superior en cada tema](docs/capturas/dock-y-barra.gif)
 
 ## Instalar y actualizar
 
