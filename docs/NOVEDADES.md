@@ -3,6 +3,13 @@
 Cada versión publicada necesita aquí su sección `## X.Y.Z` (la más reciente arriba). El flujo de publicación copia
 esa sección a la Release de GitHub y al manifiesto de actualización, y la app la muestra antes de instalar.
 
+## 0.2.1
+
+- **Seguridad**: Azura ya no abre permisos del equipo para los íconos de carpetas. Si una versión anterior los había
+  aplicado a todas las carpetas, al quitarlos ahora también deja el registro con la seguridad que trae Windows.
+- Los iconos de la bandeja ya no pueden hacer que Azura se cierre si una app envía un aviso mal formado.
+- Publicación más segura: las herramientas que compilan cada versión quedan fijadas a una versión exacta.
+
 ## 0.2.0
 
 - **Actualizaciones desde la app**: General → Actualizaciones busca versiones nuevas publicadas en GitHub. Nada se
