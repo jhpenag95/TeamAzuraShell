@@ -246,6 +246,14 @@ public partial class App : System.Windows.Application
             Shutdown();
             return;
         }
+        if (e.Args.Length >= 2 && e.Args[0] == "--prueba-actualizacion")
+        {
+            // firma, contenido, versiones y SHA-256 con una clave temporal; «--en-vivo» además consulta GitHub
+            base.OnStartup(e);
+            File.WriteAllText(e.Args[1], Core.UpdateTest.Run(e.Args.Contains("--en-vivo")));
+            Shutdown();
+            return;
+        }
 #endif
         if (e.Args.Length >= 2 && e.Args[0] == "--muestra-dock")
         {
@@ -524,6 +532,8 @@ public partial class App : System.Windows.Application
                 try { TerminalTheme.Sync(Settings); } catch (Exception ex) { Log(ex); }
                 // inicio con Windows: tarea de inicio de sesión (sin la espera de la clave Run); migra la anterior
                 if (Settings.StartWithWindows) Task.Run(ThemeService.EnsureStartup);
+                // actualizaciones: solo se consulta (una vez al día, si está activado); instalar siempre lo decide el usuario
+                StartUpdateChecks();
                 // precarga la lista de apps para que el primer Inicio abra al instante
                 if (Settings.StartEnabled) _ = Task.Delay(3000).ContinueWith(_ => AppCatalog.LoadAsync());
             }, "tareas de fondo");
@@ -632,6 +642,62 @@ public partial class App : System.Windows.Application
         }
         catch (Exception ex) { Log(ex); Core.Boot.Note("reinstalación: error al aplicar el tema: " + ex.Message); }
     }
+
+    // ---------------------------------------------------------------- actualizaciones (GitHub Releases)
+    DispatcherTimer? _updateTimer;
+
+    void StartUpdateChecks()
+    {
+        _updateTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(90) };
+        _updateTimer.Tick += async (_, _) =>
+        {
+            _updateTimer.Interval = TimeSpan.FromHours(3);
+            if (!Settings.UpdateAutoCheck) return;
+            if (Settings.UpdateLastCheck is { } last && DateTime.UtcNow - last < TimeSpan.FromHours(24)) return;
+            await CheckForUpdates(manual: false);
+        };
+        _updateTimer.Start();
+    }
+
+    /// <summary>Consulta la última versión. Devuelve el texto para la página General.</summary>
+    internal async Task<string> CheckForUpdates(bool manual)
+    {
+        var cur = Core.Updater.Installed.ToString(3);
+        try
+        {
+            var m = await Core.Updater.CheckAsync();
+            Settings.UpdateLastCheck = DateTime.UtcNow;
+            Settings.Save();
+            if (m == null)
+            {
+                if (manual) Core.Boot.Note($"actualizaciones: {cur} es la última versión");
+                return $"Versión instalada: {cur}. Ya tienes la última versión.";
+            }
+            Core.Boot.Note($"actualizaciones: versión {m.Version} disponible (manifiesto con firma válida)");
+            if (!manual && Settings.UpdateNotified != m.Version && _tray != null)
+            {
+                Settings.UpdateNotified = m.Version;
+                Settings.Save();
+                _tray.BalloonTipClicked -= OnUpdateBalloon;
+                _tray.BalloonTipClicked += OnUpdateBalloon;
+                _tray.ShowBalloonTip(10000, $"Azura Shell {m.Version} disponible", "Abre General → Actualizaciones para ver las novedades e instalarla.", Forms.ToolTipIcon.Info);
+            }
+            _window?.ShowUpdateState();
+            return $"Versión instalada: {cur}. Hay una versión nueva.";
+        }
+        catch (Core.UpdateRejected ex)
+        {
+            Core.Boot.Note("actualizaciones: versión publicada rechazada: " + ex.Message);
+            return $"Versión instalada: {cur}. Se encontró una versión publicada, pero no superó la verificación ({ex.Message}); no se ofrecerá.";
+        }
+        catch (Exception ex)
+        {
+            if (manual) Core.Boot.Note("actualizaciones: sin conexión: " + ex.Message);
+            return $"Versión instalada: {cur}. No se pudo consultar GitHub (¿sin conexión?).";
+        }
+    }
+
+    void OnUpdateBalloon(object? sender, EventArgs e) => OpenSettings("general");
 
     void StartBootGuard()
     {

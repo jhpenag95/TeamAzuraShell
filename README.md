@@ -23,6 +23,13 @@ Ejecutable para distribuir (un solo archivo, sin instalar .NET):
 dotnet publish -c Release -o dist
 ```
 
+## Publicar versiones
+
+Las versiones se publican en GitHub Releases al subir una etiqueta `vX.Y.Z`. El flujo de Actions compila, prueba,
+crea el instalador y publica un manifiesto de actualización firmado, que la app comprueba antes de instalar. Todo el
+procedimiento está en [docs/PUBLICAR.md](docs/PUBLICAR.md), y las novedades de cada versión en
+[docs/NOVEDADES.md](docs/NOVEDADES.md).
+
 ## Estructura
 
 | Carpeta | Contenido |

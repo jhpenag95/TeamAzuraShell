@@ -12,8 +12,11 @@ Todo se controla desde su panel (doble clic en el ícono de la bandeja o abriend
   suelta del .exe), lo cierra antes de instalar.
 - **Inicio con Windows**: si ya lo tenías activado, al abrir la versión instalada la tarea de inicio pasa a apuntar
   a la nueva ubicación sola. Así no depende de dónde estuviera el .exe suelto.
-- **Actualizar**: ejecuta el instalador de la versión nueva encima. Cierra Azura, reemplaza el programa y la vuelve a
-  abrir. Tu configuración y tu tema no se tocan (están en `%APPDATA%\AzuraShell`).
+- **Actualizar**: desde la 0.2.0, **General → Actualizaciones** avisa cuando hay una versión nueva en GitHub y la
+  instala solo si pulsas «Descargar e instalar». Antes comprueba la firma digital del manifiesto y el SHA-256 del
+  instalador. También puedes descargar el instalador de la página Releases del repositorio y ejecutarlo encima. En los
+  dos casos se cierra Azura, se reemplaza el programa y se vuelve a abrir. Tu configuración y tu tema no se tocan
+  (están en `%APPDATA%\AzuraShell`). Cómo se publica una versión: `docs/PUBLICAR.md`.
 - **Desinstalar**: desde Aplicaciones instaladas. Cierra Azura, deja Windows como estaba antes de Azura (lo mismo que
   «Quitar el tema»), borra la tarea de inicio y los recursos extraídos (fondos, cursores y sonidos del tema). Al final
   pregunta si borrar también tu configuración y los fondos que añadiste; por defecto se conservan.

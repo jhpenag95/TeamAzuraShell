@@ -1,0 +1,106 @@
+# Publica una versión de Azura Shell en GitHub Releases. Solo se ejecuta al subir una etiqueta vX.Y.Z (o a mano,
+# indicando una etiqueta que ya exista): los commits normales no publican nada. Ver docs/PUBLICAR.md.
+name: Publicar versión
+
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Etiqueta ya existente que se publica (vX.Y.Z)"
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: publicar-version
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+      DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+      DOTNET_NOLOGO: "1"
+    steps:
+      - name: Código de la etiqueta
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Versión
+        shell: pwsh
+        run: |
+          if ($env:TAG -notmatch '^v(\d+\.\d+\.\d+)$') { throw "La etiqueta '$env:TAG' no es vX.Y.Z" }
+          $v = $Matches[1]
+          "VERSION=$v" >> $env:GITHUB_ENV
+          if (gh release view $env:TAG 2>$null) { throw "La versión $env:TAG ya está publicada" }
+          Write-Host "Publicando Azura Shell $v"
+          $global:LASTEXITCODE = 0  # «gh release view» devuelve 1 cuando no existe (lo esperado)
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Novedades de la versión
+        shell: pwsh
+        run: dotnet run --project tools/ReleaseTool -c Release -- notas --version $env:VERSION
+
+      - name: Recursos (fondos, videos, cursores, sonidos)
+        shell: pwsh
+        run: |
+          gh release download recursos --pattern azura-recursos.zip --dir $env:RUNNER_TEMP
+          $zip = Join-Path $env:RUNNER_TEMP "azura-recursos.zip"
+          $esperado = ((Get-Content installer/recursos.sha256 -Raw).Trim() -split '\s+')[0]
+          $real = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($real -ne $esperado) { throw "azura-recursos.zip no coincide con installer/recursos.sha256 ($real)" }
+          Expand-Archive $zip -DestinationPath (Resolve-Path "$env:GITHUB_WORKSPACE/..") -Force
+
+      - name: Pruebas
+        shell: pwsh
+        run: |
+          dotnet build AzuraShell.csproj -c Debug -o bin/Prueba -v q
+          foreach ($t in "--prueba-actualizacion", "--prueba-persistencia", "--prueba-perfiles") {
+            $out = Join-Path $env:RUNNER_TEMP "$($t.TrimStart('-')).txt"
+            $p = Start-Process bin/Prueba/AzuraShell.exe -ArgumentList $t, $out -PassThru
+            if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "$t no terminó" }
+            Get-Content $out
+            if ((Get-Content $out -Raw) -notmatch 'TODO OK') { throw "$t falló" }
+          }
+
+      - name: Compilar Azura Shell ${{ env.VERSION }}
+        shell: pwsh
+        run: dotnet publish AzuraShell.csproj -c Release -o ../dist -p:Version=$env:VERSION
+
+      - name: Instalador (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc /Q installer/AzuraShell.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falló ($LASTEXITCODE)" }
+          $exe = Get-ChildItem "$env:GITHUB_WORKSPACE/../instalador/*.exe" | Select-Object -First 1
+          "INSTALADOR=$($exe.FullName)" >> $env:GITHUB_ENV
+
+      - name: Manifiesto firmado y SHA-256
+        shell: pwsh
+        env:
+          AZURA_UPDATE_SIGNING_KEY: ${{ secrets.AZURA_UPDATE_SIGNING_KEY }}
+        run: |
+          dotnet run --project tools/ReleaseTool -c Release -- manifiesto `
+            --version $env:VERSION --instalador "$env:INSTALADOR" --salida "$env:RUNNER_TEMP/release" `
+            --commit $env:GITHUB_SHA --release-url "https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$env:TAG"
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo crear o verificar el manifiesto" }
+
+      - name: Publicar la Release
+        shell: pwsh
+        run: |
+          $r = "$env:RUNNER_TEMP/release"
+          gh release create $env:TAG --verify-tag --title "Azura Shell $env:VERSION" --notes-file "$r/notas.md" `
+            "$r/AzuraShell-Setup-$env:VERSION.exe" "$r/azura-update.json" "$r/azura-update.json.sig" "$r/SHA256SUMS.txt"
+          if ($LASTEXITCODE -ne 0) { throw "gh release create falló" }

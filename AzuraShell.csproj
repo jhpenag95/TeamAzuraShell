@@ -35,6 +35,13 @@
     <DebugType>none</DebugType>
   </PropertyGroup>
 
+  <!-- la herramienta de publicación es un proyecto aparte (tools/ReleaseTool) -->
+  <ItemGroup>
+    <Compile Remove="tools\**" />
+    <None Remove="tools\**" />
+    <Page Remove="tools\**" />
+  </ItemGroup>
+
   <!-- WinForms se usa solo para el ícono de la bandeja: evitar choques de nombres con WPF -->
   <ItemGroup>
     <Using Remove="System.Windows.Forms" />

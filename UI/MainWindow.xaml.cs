@@ -116,6 +116,8 @@ public partial class MainWindow : Window
         LoadSoundValues();
         LoadBarValues();
         Startup.IsChecked = S.StartWithWindows;
+        UpdAuto.IsChecked = S.UpdateAutoCheck;
+        ShowUpdateState();
         About.Text = $"Azura Shell {typeof(App).Assembly.GetName().Version?.ToString(3)} · Configuración en {Core.Settings.Dir}";
     }
 
@@ -1285,6 +1287,62 @@ public partial class MainWindow : Window
         Save();
         bool startup = S.StartWithWindows;
         Task.Run(() => { try { ThemeService.SetStartup(startup); } catch (Exception ex) { App.Log(ex); } });
+    }
+
+    // ---------------------------------------------------------------- actualizaciones
+    bool _updBusy;
+
+    void UpdAuto_Click(object sender, RoutedEventArgs e) { S.UpdateAutoCheck = UpdAuto.IsChecked == true; Save(); }
+
+    /// <summary>Muestra la versión instalada y, si se encontró una más nueva, sus novedades.</summary>
+    internal void ShowUpdateState(string? message = null)
+    {
+        var cur = Core.Updater.Installed.ToString(3);
+        var m = Core.Updater.Available;
+        UpdStatus.Text = message ?? (m != null ? $"Versión instalada: {cur}. Hay una versión nueva."
+            : S.UpdateLastCheck is { } t ? $"Versión instalada: {cur}. Última comprobación: {t.ToLocalTime():g}." : $"Versión instalada: {cur}.");
+        UpdPanel.Visibility = m != null ? Visibility.Visible : Visibility.Collapsed;
+        if (m != null)
+        {
+            UpdTitle.Text = $"Azura Shell {m.ParsedVersion.ToString(3)} · {m.Date.ToLocalTime():d} · {m.Size / 1048576.0:0} MB";
+            UpdNotes.Text = m.Notes.Replace("**", "");
+        }
+    }
+
+    async void UpdCheck_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updBusy) return;
+        _updBusy = true; UpdCheckBtn.IsEnabled = false;
+        UpdStatus.Text = "Buscando actualizaciones…";
+        ShowUpdateState(await _app.CheckForUpdates(manual: true));
+        UpdCheckBtn.IsEnabled = true; _updBusy = false;
+    }
+
+    async void UpdInstall_Click(object sender, RoutedEventArgs e)
+    {
+        if (_updBusy || Core.Updater.Available is not { } m) return;
+        _updBusy = true; UpdInstallBtn.IsEnabled = false; UpdCheckBtn.IsEnabled = false;
+        try
+        {
+            var progress = new Progress<double>(p => UpdProgress.Text = $"Descargando… {p:P0}");
+            var file = await Core.Updater.DownloadAsync(m, progress);
+            UpdProgress.Text = "Verificado (firma digital y SHA-256). Instalando: Azura se cerrará y volverá a abrirse.";
+            Core.Boot.Note($"actualización {m.Version}: descargada y verificada, se instala");
+            Core.Updater.Install(file, m);
+        }
+        catch (Core.UpdateRejected ex)
+        {
+            Core.Boot.Note("actualización rechazada: " + ex.Message);
+            UpdProgress.Text = "No se instaló: " + ex.Message + ". Tu versión actual sigue igual.";
+            UpdInstallBtn.IsEnabled = true;
+        }
+        catch (Exception ex)
+        {
+            App.Log(ex);
+            UpdProgress.Text = "No se pudo descargar (" + ex.Message + "). Inténtalo de nuevo más tarde.";
+            UpdInstallBtn.IsEnabled = true;
+        }
+        finally { UpdCheckBtn.IsEnabled = true; _updBusy = false; }
     }
 
     void Restore_Click(object sender, RoutedEventArgs e)

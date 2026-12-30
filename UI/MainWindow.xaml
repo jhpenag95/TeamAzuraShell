@@ -913,6 +913,33 @@
                     </Border>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
+                            <DockPanel>
+                                <Button x:Name="UpdCheckBtn" Style="{StaticResource Btn}" Content="Buscar actualizaciones" DockPanel.Dock="Right" VerticalAlignment="Center" Click="UpdCheck_Click" AutomationProperties.AutomationId="UpdCheckBtn" />
+                                <StackPanel Margin="0,0,16,0">
+                                    <TextBlock Text="Actualizaciones" Style="{StaticResource H2}" />
+                                    <TextBlock x:Name="UpdStatus" Style="{StaticResource Sub}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </DockPanel>
+                            <Border x:Name="UpdPanel" Visibility="Collapsed" Margin="0,14,0,0" Padding="12" CornerRadius="8" Background="{DynamicResource ControlBg}">
+                                <StackPanel>
+                                    <TextBlock x:Name="UpdTitle" Style="{StaticResource H2}" />
+                                    <TextBlock x:Name="UpdNotes" Style="{StaticResource Sub}" TextWrapping="Wrap" Margin="0,6,0,0" />
+                                    <DockPanel Margin="0,12,0,0">
+                                        <Button x:Name="UpdInstallBtn" Style="{StaticResource AccentBtn}" Content="Descargar e instalar" DockPanel.Dock="Right" Click="UpdInstall_Click" AutomationProperties.AutomationId="UpdInstallBtn" />
+                                        <TextBlock x:Name="UpdProgress" Style="{StaticResource Sub}" TextWrapping="Wrap" VerticalAlignment="Center" Margin="0,0,12,0"
+                                                   Text="Se comprueban la firma digital y el SHA-256 antes de instalar. Azura se cerrará un momento y volverá a abrirse con tus temas y tu configuración." />
+                                    </DockPanel>
+                                </StackPanel>
+                            </Border>
+                            <DockPanel Margin="0,12,0,0">
+                                <CheckBox x:Name="UpdAuto" Style="{StaticResource Switch}" DockPanel.Dock="Right" Click="UpdAuto_Click" />
+                                <TextBlock Style="{StaticResource Sub}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                           Text="Buscar automáticamente una vez al día y avisar. Nunca descarga ni instala sin que lo pidas." />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
                             <TextBlock Text="Consumo" Style="{StaticResource H2}" />
                             <TextBlock x:Name="Usage" Style="{StaticResource Sub}" />
                         </StackPanel>

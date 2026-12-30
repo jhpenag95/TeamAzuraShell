@@ -216,6 +216,10 @@ public class Settings
     // General
     /// <summary>Azura arranca al iniciar sesión (tarea de Windows) y restaura el último tema. Activado al instalar.</summary>
     public bool StartWithWindows { get; set; } = true;
+    // Actualizaciones (GitHub Releases): buscar solo consulta; descargar e instalar siempre lo decide el usuario
+    public bool UpdateAutoCheck { get; set; } = true;
+    public DateTime? UpdateLastCheck { get; set; }
+    public string? UpdateNotified { get; set; }   // versión ya avisada (el aviso de la bandeja sale una vez por versión)
     /// <summary>Versión del formato de la configuración (0 = anterior a la preferencia de último tema).</summary>
     public int Version { get; set; }
     public const int CurrentVersion = 2;
