@@ -91,6 +91,20 @@ jobs:
           $exe = Get-ChildItem "$env:GITHUB_WORKSPACE/../instalador/*.exe" | Select-Object -First 1
           "INSTALADOR=$($exe.FullName)" >> $env:GITHUB_ENV
 
+      - name: Antivirus (Microsoft Defender)
+        shell: pwsh
+        run: |
+          # firmas al día y análisis del programa y del instalador; si Defender detecta algo, no se publica
+          $mp = Join-Path $env:ProgramFiles 'Windows Defender\MpCmdRun.exe'
+          if (-not (Test-Path $mp)) { throw "Microsoft Defender no está disponible en el equipo de compilación" }
+          & $mp -SignatureUpdate | Out-Host
+          $global:LASTEXITCODE = 0
+          foreach ($f in @((Resolve-Path "$env:GITHUB_WORKSPACE/../dist/AzuraShell.exe").Path, $env:INSTALADOR)) {
+            & $mp -Scan -ScanType 3 -File $f -DisableRemediation | Out-Host
+            if ($LASTEXITCODE -ne 0) { throw "Microsoft Defender detectó una amenaza en $f (código $LASTEXITCODE): no se publica" }
+            "sin amenazas: $f"
+          }
+
       - name: Manifiesto firmado y SHA-256
         shell: pwsh
         env:

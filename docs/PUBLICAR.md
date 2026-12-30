@@ -46,10 +46,13 @@ que ya se publicó no se puede reemplazar con la misma etiqueta: publica una ver
    no se publica nada.
 5. `dotnet publish -c Release -p:Version=X.Y.Z`, y luego el instalador con Inno Setup (`installer/AzuraShell.iss`,
    el mismo de siempre).
-6. `tools/ReleaseTool` crea `azura-update.json`: versión, etiqueta, fecha, novedades, URL de descarga, nombre,
+6. Microsoft Defender, con las firmas al día, analiza `AzuraShell.exe` y el instalador. Si detecta algo, no se
+   publica nada. Si fuera un falso positivo, se envía el archivo a Microsoft en
+   https://www.microsoft.com/wdsi/filesubmission antes de volver a publicar.
+7. `tools/ReleaseTool` crea `azura-update.json`: versión, etiqueta, fecha, novedades, URL de descarga, nombre,
    tamaño, SHA-256, compilación mínima de Windows, argumentos del instalador y commit. Lo firma con el secreto
    `AZURA_UPDATE_SIGNING_KEY` y vuelve a verificarlo con la clave pública que lleva la app, usando el mismo código.
-7. Crea la Release con el instalador, el manifiesto, su firma y `SHA256SUMS.txt`.
+8. Crea la Release con el instalador, el manifiesto, su firma y `SHA256SUMS.txt`.
 
 ## Qué hace la app
 
