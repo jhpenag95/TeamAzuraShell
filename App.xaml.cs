@@ -330,6 +330,7 @@ public partial class App : System.Windows.Application
             else if (which.StartsWith("diseno:"))
             {
                 // pruebas: solo en memoria, la piel de Azura de otro tema (sin fondo, cursores ni cambios en Windows)
+                Settings.AllowDesignPreview = true;
                 Settings.Design = Enum.Parse<Core.UiDesign>(which["diseno:".Length..]);
                 Settings.Accent = Core.ThemeProfiles.Get(Settings.Design).Accent;
                 UpdateUiAccent();
@@ -404,6 +405,9 @@ public partial class App : System.Windows.Application
         _isMain = true;
         Settings = Settings.Load();
         Core.Boot.Mark($"ajustes ({Settings.LoadedFrom}): " + (Settings.ThemeActive ? $"tema {ThemeProfiles.Get(Settings.Design).Name}, {(Settings.IsDarkNow() ? "oscuro" : "claro")}" : "sin tema"));
+        Core.Boot.Mark("tema guardado encontrado: " + (Settings.LastTheme is { } lt ? ThemeProfiles.Get(lt).Name : "ninguno elegido todavía"));
+        foreach (var w in Settings.ThemeWarnings) Core.Boot.Mark("aviso: " + w);
+        Core.Boot.Mark("tema prioritario: " + Settings.ThemeDecision);
         try { Assets.Extract(); } catch (Exception ex) { Log(ex); }
         Core.Boot.Mark("recursos");
 
@@ -415,6 +419,14 @@ public partial class App : System.Windows.Application
             Settings.FirstRun = false;
             Settings.Save();
         }
+        // reinstalación que conservó la configuración: vuelve el tema que estaba aplicado al desinstalar
+        UiDesign? reinstallTheme = null;
+        if (!e.Args.Contains("--desinstalar") && Settings.ThemeBeforeUninstall != null)
+        {
+            reinstallTheme = Settings.TakeReinstallTheme();
+            Settings.Save();
+            Core.Boot.Mark("reinstalación: se recupera " + (reinstallTheme is { } rt ? ThemeProfiles.Get(rt).Name : "(tema no válido: queda el de Windows)"));
+        }
 
         Effects = new WindowEffects(Settings);
         Wallpapers = new WallpaperService(Settings);
@@ -422,6 +434,7 @@ public partial class App : System.Windows.Application
         // Windows lo que no esté ya así: al iniciar sesión suele estar todo igual que al cerrarla)
         ApplyMode(force: true);
         Core.Boot.Mark("modo, cursores y fondo");
+        if (Settings.ThemeActive) Core.Boot.Mark($"tema aplicado: {ThemeProfiles.Get(Settings.Design).Name}");
         if (Settings.ThemeActive)
         {
             ThemeService.SetSystemTransparency(Settings.SystemTransparency);
@@ -443,6 +456,9 @@ public partial class App : System.Windows.Application
             // inicio con Windows y termina, sin abrir ninguna ventana. La configuración se conserva por si se reinstala.
             Dispatcher.BeginInvoke(async () =>
             {
+                // la configuración se conserva: se anota el tema y el inicio con Windows para recuperarlos al reinstalar
+                Settings.MarkUninstall();
+                try { Settings.Save(); } catch { }
                 try { await RestoreWindows(); } catch (Exception ex) { Log(ex); }
                 try { ThemeService.SetStartup(false); } catch (Exception ex) { Log(ex); }
                 try { DockController.RecoverIfDirty(); } catch { }
@@ -515,6 +531,8 @@ public partial class App : System.Windows.Application
             // (dock, barra, íconos, cursores…) solo se encienden al aplicarlo; se aplica completo, como al elegirlo
             if (firstRun && Settings.ThemeActive)
                 Later(() => _ = ApplyThemeFirstRun(), "tema completo (primer inicio)");
+            else if (reinstallTheme is { } again)
+                Later(() => _ = ApplyThemeAfterReinstall(again), "tema completo (reinstalación)");
             Dispatcher.BeginInvoke(() => Core.Boot.Flush(bootArgs), DispatcherPriority.ApplicationIdle);
         });
         int pi = Array.IndexOf(e.Args, "--pagina");
@@ -602,6 +620,17 @@ public partial class App : System.Windows.Application
             Core.Boot.Note($"primer inicio: tema {ThemeProfiles.Get(Settings.Design).Name} aplicado ({r.Count(x => x.Status == PartStatus.Listo)} piezas listas)");
         }
         catch (Exception ex) { Log(ex); }
+    }
+
+    async Task ApplyThemeAfterReinstall(UiDesign d)
+    {
+        try
+        {
+            var r = await ApplyTheme(d);
+            Core.Boot.Note($"reinstalación: tema {ThemeProfiles.Get(d).Name} aplicado ({r.Count(x => x.Status == PartStatus.Listo)} piezas listas)");
+            if (Settings.StartWithWindows) await Task.Run(ThemeService.EnsureStartup);
+        }
+        catch (Exception ex) { Log(ex); Core.Boot.Note("reinstalación: error al aplicar el tema: " + ex.Message); }
     }
 
     void StartBootGuard()

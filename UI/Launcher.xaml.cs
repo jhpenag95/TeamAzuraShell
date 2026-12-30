@@ -1863,6 +1863,7 @@ public partial class Launcher : Window
         {
             // solo en memoria: el diseño de los recursos, sin aplicar el tema completo
             HideNow();
+            S.AllowDesignPreview = true;
             S.Design = Enum.Parse<UiDesign>(cmd["inicio-diseno:".Length..]);
             S.Accent = ThemeProfiles.Get(S.Design).Accent;
             _app.ApplyDesign(false);

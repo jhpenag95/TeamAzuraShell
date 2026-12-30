@@ -21,10 +21,11 @@ public partial class App
     internal Task<List<PartResult>> ApplyThemeFresh(UiDesign d, Action<PartResult>? progress = null)
     {
         Settings.ThemeActive = false;
-        return ApplyTheme(d, progress);
+        return ApplyTheme(d, progress, userChoice: false);
     }
 
-    internal async Task<List<PartResult>> ApplyTheme(UiDesign d, Action<PartResult>? progress = null)
+    /// <param name="userChoice">false solo para el tema de instalación: no cuenta como elección del usuario.</param>
+    internal async Task<List<PartResult>> ApplyTheme(UiDesign d, Action<PartResult>? progress = null, bool userChoice = true)
     {
         var results = new List<PartResult>();
         if (ApplyingTheme) return results;
@@ -39,8 +40,11 @@ public partial class App
             bool wantSystemIcons = (prefs?.SystemIcons == true || (fromOff && s.BeforeWindows?.IconSystem == true)) && !s.IconPackSystem;
             ThemeProfiles.Package(s, d);
             s.ThemeActive = true;
+            if (userChoice) s.LastTheme = d; // la preferencia del usuario: se guarda al instante y manda en cada arranque
+            else if (s.LastTheme != null && s.LastTheme != d) s.LastTheme = null; // nunca queda un elegido distinto del aplicado
             s.BeforeWindows = null;
             s.Save();
+            Core.Boot.Note(userChoice ? $"tema elegido por el usuario y guardado: {ThemeProfiles.Get(d).Name}" : $"tema de instalación: {ThemeProfiles.Get(d).Name}");
             var p = ThemeProfiles.Get(d);
             foreach (var part in p.Parts) progress?.Invoke(new PartResult(part, PartStatus.Pendiente, ""));
 

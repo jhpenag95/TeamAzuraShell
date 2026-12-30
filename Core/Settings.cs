@@ -59,7 +59,15 @@ public class Settings
 {
     // Apariencia
     public ThemeMode Mode { get; set; } = ThemeMode.Oscuro;
-    public UiDesign Design { get; set; } = UiDesign.Nexus; // tema de fábrica (recién instalado): Cyan Nexus
+    /// <summary>Tema predeterminado de instalación: solo se usa la primera vez (sin ninguna preferencia guardada).</summary>
+    public const UiDesign InstallDefault = UiDesign.Nexus;
+    /// <summary>Tema en uso (el que dibujan dock, barra, Inicio…). Al arrancar se toma de <see cref="LastTheme"/>.</summary>
+    public UiDesign Design { get; set; } = InstallDefault;
+    /// <summary>
+    /// Último tema que el usuario eligió y aplicó. Tiene prioridad absoluta: al arrancar, ningún valor
+    /// predeterminado lo reemplaza. null = nunca se eligió uno (recién instalado): vale el de instalación.
+    /// </summary>
+    public UiDesign? LastTheme { get; set; }
     /// <summary>Color de énfasis que había antes de pasar al HUD (se recupera al volver a Azura).</summary>
     public string? AccentBeforeHud { get; set; }   // color de énfasis elegido para el tema Azura
     public string? AccentHud { get; set; }         // color de énfasis elegido para el tema HUD
@@ -206,7 +214,15 @@ public class Settings
     public bool TopBarShowAi { get; set; } = true;
 
     // General
-    public bool StartWithWindows { get; set; }
+    /// <summary>Azura arranca al iniciar sesión (tarea de Windows) y restaura el último tema. Activado al instalar.</summary>
+    public bool StartWithWindows { get; set; } = true;
+    /// <summary>Versión del formato de la configuración (0 = anterior a la preferencia de último tema).</summary>
+    public int Version { get; set; }
+    public const int CurrentVersion = 2;
+    /// <summary>Al desinstalar (la configuración se conserva): el tema que estaba aplicado, para recuperarlo al reinstalar.</summary>
+    public UiDesign? ThemeBeforeUninstall { get; set; }
+    /// <summary>Al desinstalar: si Azura iniciaba con Windows, para volver a dejarlo así al reinstalar.</summary>
+    public bool StartupBeforeUninstall { get; set; }
     public bool FirstRun { get; set; } = true;
     /// <summary>false después de "Restaurar Windows": Azura no vuelve a cambiar modo, énfasis, fondo ni cursores al arrancar.</summary>
     public bool ThemeActive { get; set; } = true;
@@ -252,7 +268,65 @@ public class Settings
             return v;
         }
         LoadedFrom = broken ? "valores por defecto (settings.json dañado y sin copia)" : "valores por defecto (primer inicio)";
-        return new Settings();
+        var n = new Settings { Version = CurrentVersion };
+        n.ResolveTheme();
+        return n;
+    }
+
+    /// <summary>Al desinstalar: anota el tema aplicado y el inicio con Windows (la configuración se conserva).</summary>
+    internal void MarkUninstall()
+    {
+        if (ThemeActive) ThemeBeforeUninstall = LastTheme ?? Design;
+        StartupBeforeUninstall = StartWithWindows;
+    }
+
+    /// <summary>
+    /// Primer arranque tras reinstalar: devuelve el tema que hay que volver a aplicar (el último elegido manda; si no
+    /// hay, el que estaba al desinstalar; null si ninguno es válido) y recupera el inicio con Windows.
+    /// </summary>
+    internal UiDesign? TakeReinstallTheme()
+    {
+        if (ThemeBeforeUninstall is not { } before) return null;
+        UiDesign? t = LastTheme is { } l && Enum.IsDefined(l) ? l : Enum.IsDefined(before) ? before : null;
+        StartWithWindows = StartupBeforeUninstall;
+        ThemeBeforeUninstall = null;
+        return t;
+    }
+
+    /// <summary>Cómo se eligió el tema en este arranque (para el registro de arranque).</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public string ThemeDecision { get; private set; } = "";
+    /// <summary>Correcciones hechas al cargar (tema guardado dañado, tema en uso distinto del elegido…).</summary>
+    [System.Text.Json.Serialization.JsonIgnore] public List<string> ThemeWarnings { get; } = new();
+
+    /// <summary>
+    /// Orden de restauración: 1) el último tema elegido por el usuario, si es válido; 2) si no hay ninguno, el
+    /// predeterminado de instalación. Si el tema en uso guardado no coincide con el elegido (algo lo sobrescribió),
+    /// se corrige a favor del elegido y se anota.
+    /// </summary>
+    internal void ResolveTheme()
+    {
+        if (LastTheme is { } last && !Enum.IsDefined(last))
+        {
+            ThemeWarnings.Add($"último tema guardado dañado o inexistente ({(int)last}): se usa uno seguro");
+            LastTheme = null;
+        }
+        if (LastTheme is { } chosen)
+        {
+            if (Design != chosen)
+            {
+                ThemeWarnings.Add($"el tema en uso guardado ({Design}) no era el elegido por el usuario ({chosen}): se restaura el elegido");
+                Design = chosen;
+            }
+            ThemeDecision = $"último elegido por el usuario: {chosen}";
+        }
+        else if (Enum.IsDefined(Design) && !FirstRun && Version >= CurrentVersion)
+            ThemeDecision = $"sin tema elegido: el guardado ({Design})";
+        else
+        {
+            if (!Enum.IsDefined(Design)) Design = InstallDefault;
+            ThemeDecision = $"predeterminado de instalación: {Design}";
+        }
+        if (!ThemeActive) ThemeDecision += " (Windows original: no se aplica)";
     }
 
     static Settings? TryRead(string path)
@@ -271,16 +345,33 @@ public class Settings
     static Settings Validate(Settings s)
     {
         var d = new Settings();
-        if (!Enum.IsDefined(s.Design)) { App.Log(new InvalidDataException($"tema guardado desconocido ({(int)s.Design}): se usa {d.Design}")); s.Design = d.Design; s.Accent = d.Accent; }
+        if (!Enum.IsDefined(s.Design))
+        {
+            App.Log(new InvalidDataException($"tema guardado desconocido ({(int)s.Design}): se usa {d.Design}"));
+            s.ThemeWarnings.Add($"tema en uso guardado inexistente ({(int)s.Design})");
+            s.Design = s.LastTheme is { } l && Enum.IsDefined(l) ? l : d.Design;
+            s.Accent = ThemeProfiles.Get(s.Design).Accent;
+        }
         if (!Enum.IsDefined(s.Cursors)) s.Cursors = d.Cursors;
         if (!Enum.IsDefined(s.Mode)) s.Mode = d.Mode;
         if (!Enum.IsDefined(s.WallpaperKind)) s.WallpaperKind = d.WallpaperKind;
         if (string.IsNullOrWhiteSpace(s.Accent)) s.Accent = d.Accent;
-        return Migrate(s);
+        s = Migrate(s);
+        s.ResolveTheme();
+        return s;
     }
 
     static Settings Migrate(Settings s)
     {
+        if (s.Version < CurrentVersion)
+        {
+            // versiones anteriores: el tema aplicado pasa a ser la preferencia del usuario, y «Iniciar con Windows»
+            // (que antes venía apagado de fábrica, por eso el tema no volvía al encender el equipo) se activa
+            if (s.LastTheme == null && s.ThemeActive && !s.FirstRun) s.LastTheme = s.Design;
+            if (!s.FirstRun) s.StartWithWindows = true;
+            s.Version = CurrentVersion;
+            s.ThemeWarnings.Add("configuración de una versión anterior: se actualizó (último tema e inicio con Windows)");
+        }
         // el antiguo «HUD futurista» (cian) es hoy Neo Fluent (azul eléctrico)
         const string oldCyan = "#22D3EE";
         if (string.Equals(s.AccentHud, oldCyan, StringComparison.OrdinalIgnoreCase)) s.AccentHud = null;
@@ -297,6 +388,8 @@ public class Settings
     }
 
     static readonly object _saveLock = new();
+    /// <summary>Pruebas (Debug): vista previa en memoria de otro diseño sin que cuente como intento de sobrescribir.</summary>
+    [System.Text.Json.Serialization.JsonIgnore] internal bool AllowDesignPreview;
 
     /// <summary>
     /// Guarda al instante y de forma segura: se escribe un archivo temporal que se fuerza al disco (no queda en la
@@ -306,6 +399,12 @@ public class Settings
     public void Save()
     {
         if (!_loadedHere && DirOverride == null) return;
+        // nada puede guardar otro tema en lugar del elegido: solo ApplyTheme cambia los dos a la vez
+        if (ThemeActive && LastTheme is { } chosen && Design != chosen && !AllowDesignPreview)
+        {
+            Boot.Note($"se intentó guardar el tema {Design} en lugar del elegido ({chosen}): se conserva {chosen}");
+            Design = chosen;
+        }
         lock (_saveLock)
         {
             Directory.CreateDirectory(Dir);

@@ -63,7 +63,7 @@ internal static class PersistenceTest
             var json = File.ReadAllText(main);
             File.WriteAllText(main, System.Text.RegularExpressions.Regex.Replace(json, "\"Design\": \\d+", "\"Design\": 99"));
             r = Settings.Load();
-            Check("tema desconocido (99): se usa el predeterminado seguro", r.Design == new Settings().Design && Enum.IsDefined(r.Design));
+            Check("tema desconocido (99): se usa el último elegido o el predeterminado seguro", Enum.IsDefined(r.Design) && r.Design == (r.LastTheme ?? new Settings().Design));
             Check("tema desconocido: el resto de la configuración se conserva", r.ThemeActive && !r.FirstRun);
 
             // 8. ambos dañados: valores por defecto, sin excepción
@@ -77,7 +77,69 @@ internal static class PersistenceTest
             Parallel.For(0, 40, i => { try { t.Save(); } catch { } });
             Check("guardados simultáneos: archivo válido", Read(main)?.Design == UiDesign.Cumbre);
 
-            // 10. tema guardado de Windows: copia de Custom.theme
+            // 10. tema de instalación frente al último elegido por el usuario
+            File.Delete(main); File.Delete(bak);
+            var f0 = Settings.Load();
+            Check("instalación nueva: tema predeterminado Cyan Nexus", f0.Design == Settings.InstallDefault && f0.LastTheme == null && f0.ThemeDecision.Contains("instalación"));
+            Check("instalación nueva: inicia con Windows", f0.StartWithWindows && f0.Version == Settings.CurrentVersion);
+            f0.FirstRun = false; f0.Save();
+            Check("tras el primer inicio sin elegir: sigue el de instalación", Settings.Load().Design == Settings.InstallDefault);
+
+            UiDesign? lastSaved = null;
+            foreach (var d in new[] { UiDesign.Cumbre, UiDesign.Mecha, UiDesign.Isla, UiDesign.Mecha })
+            {
+                var cur = Settings.Load();               // cada vuelta = apagar y volver a encender
+                cur.Design = d; cur.LastTheme = d; cur.Save();   // lo que hace ApplyTheme al elegir
+                lastSaved = d;
+            }
+            r = Settings.Load();
+            Check("varios cambios y apagados: queda solo el último (Neo Mecha)", r.Design == UiDesign.Mecha && r.LastTheme == UiDesign.Mecha && r.ThemeDecision.Contains("último elegido"));
+            r.Design = UiDesign.Hud; r.LastTheme = UiDesign.Hud; r.Save();
+            Check("cambiar a Neo Fluent y reiniciar: Neo Fluent", Settings.Load().Design == UiDesign.Hud);
+            r.Design = UiDesign.Mecha; r.LastTheme = UiDesign.Mecha; r.Save();
+            Check("cambiar a Neo Mecha y reiniciar: Neo Mecha", Settings.Load().Design == UiDesign.Mecha);
+
+            // algo guarda el tema de fábrica por encima: manda el elegido
+            json = File.ReadAllText(main);
+            File.WriteAllText(main, System.Text.RegularExpressions.Regex.Replace(json, "\"Design\": \\d+", $"\"Design\": {(int)UiDesign.Nexus}"));
+            r = Settings.Load();
+            Check("tema en uso sobrescrito por el de fábrica: se restaura el elegido", r.Design == UiDesign.Mecha && r.ThemeWarnings.Any(w => w.Contains("elegido")));
+            r.Design = UiDesign.Nexus; r.Save(); // un componente intenta guardar otro tema
+            Check("intento de guardar otro tema: se conserva el elegido", Read(main)?.Design == UiDesign.Mecha);
+
+            // último tema dañado: uno seguro, sin bloquear
+            json = File.ReadAllText(main);
+            File.WriteAllText(main, System.Text.RegularExpressions.Regex.Replace(json, "\"LastTheme\": \\d+", "\"LastTheme\": 42"));
+            r = Settings.Load();
+            Check("último tema inexistente (42): tema válido sin bloquear", r.LastTheme == null && Enum.IsDefined(r.Design) && r.ThemeWarnings.Count > 0);
+            json = File.ReadAllText(main);
+            File.WriteAllText(main, System.Text.RegularExpressions.Regex.Replace(json, "\"LastTheme\": [^,\r\n]+", "\"LastTheme\": \"Sakura\""));
+            r = Settings.Load();
+            Check("último tema con texto desconocido: se usa la copia de respaldo", r != null && Enum.IsDefined(r.Design));
+
+            // configuración de una versión anterior (sin LastTheme, inicio con Windows apagado de fábrica)
+            File.WriteAllText(main, "{ \"Design\": 5, \"ThemeActive\": true, \"FirstRun\": false, \"StartWithWindows\": false }");
+            r = Settings.Load();
+            Check("actualización desde versión anterior: conserva Neo Mecha", r.Design == UiDesign.Mecha && r.LastTheme == UiDesign.Mecha);
+            Check("actualización desde versión anterior: activa el inicio con Windows", r.StartWithWindows && r.Version == Settings.CurrentVersion);
+            r.Save();
+            Check("actualización: la migración no se repite", Settings.Load().ThemeWarnings.Count == 0);
+
+            // desinstalar conservando datos y reinstalar
+            r = Settings.Load();
+            r.MarkUninstall(); r.ThemeActive = false; r.StartWithWindows = false; r.Save(); // lo que hace --desinstalar
+            r = Settings.Load();
+            Check("reinstalar: el tema no se aplica antes de tiempo (Windows original)", !r.ThemeActive && r.Design == UiDesign.Mecha);
+            var back = r.TakeReinstallTheme();
+            Check("reinstalar: se recupera Neo Mecha y el inicio con Windows", back == UiDesign.Mecha && r.StartWithWindows && r.ThemeBeforeUninstall == null);
+            Check("reinstalar: solo una vez", r.TakeReinstallTheme() == null);
+
+            // «Restaurar Windows» elegido por el usuario: no se impone ningún tema al arrancar
+            r.ThemeActive = false; r.Save();
+            r = Settings.Load();
+            Check("Windows original elegido: no se aplica tema", !r.ThemeActive && r.ThemeDecision.Contains("Windows original"));
+
+            // 11. tema guardado de Windows: copia de Custom.theme
             var src = WindowsThemeFile.UserThemeFile();
             if (src == null) Check("tema de Windows: no hay tema propio (se omite)", true);
             else

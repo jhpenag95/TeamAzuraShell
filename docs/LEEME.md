@@ -653,6 +653,34 @@ Se abre con el ícono de red o de batería de la barra superior (o con la config
 - **Limitación**: si apagas cortando la corriente, Windows no avisa a los programas y no hay sincronización al apagar.
   No se pierde nada, porque ya se hizo unos segundos después del último cambio.
 
+### Tema de instalación y último tema elegido (corrección del 29-12-2026)
+
+- **Causa raíz del tema que no volvía al encender el equipo**: el tema elegido sí se guardaba y se leía bien
+  (`arranque.log` mostraba «tema Neo Mecha»), pero **nada iniciaba Azura al iniciar sesión**. «Iniciar con Windows»
+  venía apagado de fábrica y el instalador no lo activaba. Sin Azura en marcha no hay dock, barra superior, isla ni
+  guardia, y Windows mostraba solo lo que tenía en su propio tema. Además, al desinstalar y reinstalar conservando
+  la configuración, el tema quedaba en «Windows original» y el inicio automático apagado.
+- **Dos conceptos separados** en `settings.json`:
+  - **Tema de instalación** (`Settings.InstallDefault`, Cyan Nexus): solo se usa si no hay ninguna preferencia
+    guardada, es decir, la primera vez. Aplicarlo no cuenta como elección del usuario.
+  - **Último tema elegido** (`LastTheme`): se guarda al instante cada vez que aplicas un tema en la página Temas y
+    tiene prioridad absoluta en cada arranque.
+- **Orden al arrancar**: 1) se lee la configuración (o su copia de respaldo); 2) si hay un último tema elegido
+  válido, se usa ese; 3) si no, el de instalación; 4) si el tema en uso guardado no coincide con el elegido (algo lo
+  sobrescribió), se corrige a favor del elegido; 5) se aplican modo, cursores, fondo y énfasis; 6) después dock,
+  barra superior e isla; 7) por último lo secundario. Ningún guardado posterior puede cambiar el tema por otro distinto
+  del elegido: se corrige y queda anotado en `arranque.log`.
+- **«Iniciar con Windows» viene activado** al instalar (tarea de inicio de sesión del usuario, sin administrador).
+  Al actualizar desde una versión anterior se activa una vez y el tema aplicado pasa a ser el último elegido. Se puede
+  desactivar en Ajustes generales y se respeta.
+- **Reinstalar**: al desinstalar se anotan el tema y el inicio con Windows; al volver a instalar (si se conservó
+  `%APPDATA%\AzuraShell`) se aplica de nuevo ese tema completo y se recupera el inicio automático.
+- **Tema guardado dañado o inexistente**: se usa el último elegido si es válido o, si no, el de instalación, sin
+  bloquear el arranque.
+- **Registro** (`arranque.log`): «tema guardado encontrado», «tema prioritario», «tema aplicado», avisos de
+  corrección, «tema elegido por el usuario y guardado» y cualquier intento de guardar otro tema.
+- Si eliges «Restaurar Windows», ningún tema se impone al arrancar hasta que vuelvas a aplicar uno.
+
 ## Widget «Reloj ambiental»
 
 Reloj de gran formato que flota directamente sobre el fondo de pantalla: sin tarjeta, borde ni fondo.
