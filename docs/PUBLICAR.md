@@ -103,7 +103,7 @@ que ya se publicó no se puede reemplazar con la misma etiqueta: publica una ver
 
    Esto crea `..\..\azura-recursos.zip` y actualiza `installer/recursos.sha256`; haz commit de ese archivo. Después, en
    GitHub → Releases → **Draft a new release**:
-   - etiqueta nueva `recursos`, título «Recursos de compilación»;
+   - etiqueta nueva `recursos` (da igual `Recursos`: se busca sin distinguir mayúsculas), título «Recursos de compilación»;
    - adjunta `azura-recursos.zip`;
    - marca **Set as a pre-release**, para que nunca cuente como la última versión;
    - publica.

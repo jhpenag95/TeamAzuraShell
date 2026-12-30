@@ -54,7 +54,11 @@ jobs:
       - name: Recursos (fondos, videos, cursores, sonidos)
         shell: pwsh
         run: |
-          gh release download recursos --pattern azura-recursos.zip --dir $env:RUNNER_TEMP
+          # la etiqueta se busca sin distinguir mayúsculas («recursos» o «Recursos»)
+          $rec = (gh release list --limit 100 --json tagName | ConvertFrom-Json | Where-Object { $_.tagName -ieq "recursos" } | Select-Object -First 1).tagName
+          if (-not $rec) { throw "No existe la Release «recursos» con azura-recursos.zip (ver docs/PUBLICAR.md)" }
+          gh release download $rec --pattern azura-recursos.zip --dir $env:RUNNER_TEMP
+          if ($LASTEXITCODE -ne 0) { throw "No se pudo descargar azura-recursos.zip de la Release $rec" }
           $zip = Join-Path $env:RUNNER_TEMP "azura-recursos.zip"
           $esperado = ((Get-Content installer/recursos.sha256 -Raw).Trim() -split '\s+')[0]
           $real = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
