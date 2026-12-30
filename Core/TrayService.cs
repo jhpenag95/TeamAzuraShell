@@ -275,7 +275,9 @@ public sealed class TrayService : IDisposable
         uint callback = (uint)Marshal.ReadInt32(n, 16);
         IntPtr hIcon = new(Marshal.ReadInt32(n, 20));
         bool v1 = cb <= 88; // estructura antigua: descripción de 64 caracteres
-        string tip = Marshal.PtrToStringUni(n + 24, v1 ? 64 : 128).Split('\0')[0];
+        // la descripción se lee solo dentro de lo que el mensaje trae (un mensaje corto no hace leer memoria ajena)
+        int tipChars = Math.Min(v1 ? 64 : 128, Math.Max(0, (cb - 24) / 2));
+        string tip = tipChars > 0 ? Marshal.PtrToStringUni(n + 24, tipChars).Split('\0')[0] : "";
         uint state = !v1 && cb >= 288 ? (uint)Marshal.ReadInt32(n, 280) : 0;
         uint stateMask = !v1 && cb >= 288 ? (uint)Marshal.ReadInt32(n, 284) : 0;
         uint version = cb >= 804 ? (uint)Marshal.ReadInt32(n, 800) : 0;

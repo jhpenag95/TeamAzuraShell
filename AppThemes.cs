@@ -220,7 +220,7 @@ public partial class App
             case ThemePart.IconosExplorador:
             {
                 bool sysOk = true;
-                bool wantSys = on ? systemIcons || (single && !s.IconPackSystem) : s.IconPackSystem;
+                bool wantSys = !on && s.IconPackSystem; // a nivel de equipo solo se quita (ya no se aplica)
                 await Task.Run(() =>
                 {
                     if (on) ExplorerIcons.ApplyUser(s); else ExplorerIcons.RemoveUser();

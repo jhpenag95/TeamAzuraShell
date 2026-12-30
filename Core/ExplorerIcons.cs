@@ -421,6 +421,9 @@ internal static class ExplorerIcons
     /// <summary>Pide permiso de administrador y aplica (o quita) los íconos de todas las carpetas y unidades.</summary>
     public static bool RunElevated(bool apply, Settings s)
     {
+        // Ya no se aplican íconos a nivel de equipo: exigía abrir a todos los usuarios una clave del registro del equipo
+        // y una carpeta de ProgramData. Solo queda «quitar», para limpiar equipos donde se aplicaron antes.
+        if (apply) return false;
         try
         {
             string src = Path.Combine(Path.GetTempPath(), "AzuraIconos");
@@ -448,6 +451,8 @@ internal static class ExplorerIcons
     /// </summary>
     public static bool TryUpdateSystemFiles(Settings s)
     {
+        return false; // íconos de equipo retirados (ver RunElevated)
+#pragma warning disable CS0162
         try
         {
             if (!SystemApplied || !Directory.Exists(SystemDir)) return false;
@@ -466,11 +471,31 @@ internal static class ExplorerIcons
             return true;
         }
         catch { return false; }
+#pragma warning restore CS0162
     }
 
     static string SystemDrive => Path.GetPathRoot(Environment.SystemDirectory)![..1];
 
-    /// <summary>Deja que los usuarios cambien los valores de esa clave (para seguir el tema sin pedir administrador).</summary>
+    /// <summary>
+    /// Quita el permiso que versiones anteriores daban a todos los usuarios sobre esa clave del registro del equipo,
+    /// para dejar su seguridad como la trae Windows.
+    /// </summary>
+    static void RevokeUsers(string path)
+    {
+        try
+        {
+            using var k = Registry.LocalMachine.OpenSubKey(path, RegistryKeyPermissionCheck.ReadWriteSubTree, RegistryRights.ChangePermissions | RegistryRights.ReadKey);
+            if (k == null) return;
+            var sec = k.GetAccessControl();
+            sec.RemoveAccessRuleSpecific(new RegistryAccessRule(new SecurityIdentifier(WellKnownSidType.BuiltinUsersSid, null),
+                RegistryRights.SetValue | RegistryRights.QueryValues, InheritanceFlags.None, PropagationFlags.None, AccessControlType.Allow));
+            k.SetAccessControl(sec);
+        }
+        catch { }
+    }
+
+    /// <summary>Ya no se usa: daba a todos los usuarios permiso para cambiar esa clave del equipo.</summary>
+    [Obsolete("Reduce la seguridad del registro del equipo: no usar.")]
     static void AllowUsers(string path)
     {
         try
@@ -490,8 +515,11 @@ internal static class ExplorerIcons
     {
         try
         {
-            if (args.Length >= 2 && args[1] == "aplicar" && args.Length >= 3)
+            if (args.Length >= 2 && args[1] == "aplicar")
+                return 1; // retirado: no se vuelven a abrir permisos del equipo
+            if (false)
             {
+#pragma warning disable CS0162, CS0618
                 Directory.CreateDirectory(SystemDir);
                 // los usuarios pueden actualizar estos íconos después (al cambiar de diseño) sin volver a pedir permiso
                 var sec = new DirectoryInfo(SystemDir).GetAccessControl();
@@ -512,9 +540,12 @@ internal static class ExplorerIcons
                 AllowUsers(ShellIconsKey);
                 AllowUsers($@"{DriveIconsKey}\{SystemDrive}\DefaultIcon");
                 CleanOther(SystemDir, variant);
+#pragma warning restore CS0162, CS0618
             }
             else if (args.Length >= 2 && args[1] == "quitar")
             {
+                RevokeUsers(ShellIconsKey);
+                RevokeUsers($@"{DriveIconsKey}\{SystemDrive}\DefaultIcon");
                 var b = Load(SystemBackup);
                 if (b != null)
                 {
